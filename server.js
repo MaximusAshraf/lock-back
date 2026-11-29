@@ -14,7 +14,7 @@ const { createRoom } = require('./room');
 
 const PORT = Number(process.env.PORT) || 3000;            // http: what phones use (the camera is gone, so no certificate is needed)
 const HTTP_PORT = Number(process.env.HTTP_PORT) || PORT + 80; // plain http: players, admin and the big screen
-const GAMES = Math.max(1, Math.min(9, parseInt(process.env.GAMES, 10) || 3)); // how many games run side by side
+const GAMES = Math.max(1, Math.min(9, parseInt(process.env.GAMES, 10) || 1)); // how many games run side by side (one by default; GAMES=3 runs three)
 
 const app = express();
 const server = http.createServer(app);
@@ -47,13 +47,17 @@ app.get('/api/coins', auth.requirePage, (req, res) => {
   res.json([...coins, ...bombs]);
 });
 app.get('/coins', auth.requirePage, page('coins.html'));      // printable coin sheets (one coin per A4 page)
+app.get('/api/numbers/:id', auth.requirePage, validGame, (req, res) => res.json(rooms[Number(req.params.id) - 1].numbers));
+app.get('/numbers', auth.requirePage, page('numbers.html'));  // printable player numbers (one number per A4 landscape page, a team-coloured band at the bottom)
 app.get('/api/games', (req, res) => res.json(rooms.map((r) => r.summary())));
 app.get('/api/share', async (req, res) => {
   const game = Number(req.query.game);
   res.json(await getShareInfo(HTTP_PORT, game >= 1 && game <= GAMES ? game : null));
 });
-app.get(['/', '/join'], page('hub.html'));                    // pick a game
-app.get('/admin', auth.requirePage, page('master.html'));                       // control all games from one board
+// with a single game there is nothing to pick: the main links go straight to game 1
+const single = (to) => (req, res, next) => (GAMES === 1 ? res.redirect(to + (req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '')) : next());
+app.get(['/', '/join'], single('/g/1/join'), page('hub.html'));                    // pick a game
+app.get('/admin', single('/g/1/admin'), auth.requirePage, page('master.html'));     // control all games from one board
 app.get('/screen', page('scoreboard.html'));                 // fun scoreboard of all games for a projector (scores only)
 app.get('/g/:id/join', validGame, page('join.html'));        // players of game N
 app.get('/g/:id/screen', validGame, page('screen.html'));    // big-screen view of game N (scores, view only)
@@ -81,9 +85,9 @@ async function loadCert() {
 
 const printInfo = (proto, port) => {
   const ips = lanAddresses();
-  console.log(`Lock Back running ${GAMES} games:`);
-  console.log(`  control all games: http://localhost:${HTTP_PORT}/admin   (admin pages open only on this laptop)`);
-  console.log(`  pick a game:       http://localhost:${HTTP_PORT}/`);
+  console.log(`Lock Back running ${GAMES === 1 ? '1 game' : GAMES + ' games'}:`);
+  console.log(`  admin:             http://localhost:${HTTP_PORT}/admin   (admin pages open only on this laptop)`);
+  if (GAMES > 1) console.log(`  pick a game:       http://localhost:${HTTP_PORT}/`);
   console.log(`  big screen:        http://localhost:${HTTP_PORT}/screen   (scores of all games)`);
   console.log(`  print coins:        http://localhost:${HTTP_PORT}/coins   (${coinList.total} coins + ${bombList.total} bombs)`);
   for (let id = 1; id <= GAMES; id++) {
@@ -93,8 +97,8 @@ const printInfo = (proto, port) => {
   console.log(`  admin link for ANOTHER device (secret, new on every start): ${proto}://${ips[0]}:${port}/admin?key=${auth.getKey()}`);
   console.log('');
   for (let id = 1; id <= GAMES; id++) console.log(`  share game ${id}: ${proto}://${ips[0]}:${port}/g/${id}/join`);
-  console.log(`\nScan to pick a game (${ips[0]}):`);
-  qrcode.generate(`${proto}://${ips[0]}:${port}/join`, { small: true });
+  console.log(GAMES === 1 ? `\nScan to join (${ips[0]}):` : `\nScan to pick a game (${ips[0]}):`);
+  qrcode.generate(GAMES === 1 ? `${proto}://${ips[0]}:${port}/g/1/join` : `${proto}://${ips[0]}:${port}/join`, { small: true });
 };
 
 if (!process.env.HTTPS) {   // default: plain http, so phones open the game with no security warning

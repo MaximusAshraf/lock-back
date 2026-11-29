@@ -149,10 +149,11 @@
 <header class="top">
   <h1>🔒 <span data-i18n="admin"></span> · <span id="gameLbl"></span></h1>
   <nav class="nav">
-    <a href="/admin"><button data-i18n="allGames"></button></a>
+    <a href="/admin" id="allGamesLink" hidden><button data-i18n="allGames"></button></a>
     <a href="screen" target="_blank"><button data-i18n="bigScreen"></button></a>
     <button id="numsBtn" data-i18n="showNumbers"></button>
     <a href="/coins" target="_blank"><button data-i18n="printCoins"></button></a>
+    <a id="printNums" target="_blank"><button data-i18n="printNumbers"></button></a>
     <a href="test" target="_blank"><button data-i18n="testBoardBtn"></button></a>
     <a href="sim" target="_blank"><button data-i18n="simBtn"></button></a>
     <button id="shareBtn" data-i18n="share"></button>
@@ -198,7 +199,6 @@
   </div>
   <div class="ctlRow sec">
     <button id="showNums"></button>
-    <button id="block"></button>
     <button class="stop push" id="reset" data-i18n="resetGame"></button>
   </div>
 </section>
@@ -250,6 +250,7 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const GAME = +((location.pathname.match(/\/g\/(\d+)\//) || [])[1] || 1);
+fetch('/api/games').then((r) => r.json()).then((g) => { $('allGamesLink').hidden = g.length < 2; }).catch(() => {}); // one game: no board of all games
 const socket = io('/g' + GAME, { reconnectionDelayMax: 2000 });
 socket.on('forbidden', () => location.reload());          // the admin key was reset
 let state = null, offset = 0, offKey = 'offMsg';
@@ -274,12 +275,8 @@ $('startServer').onclick = async () => {
 document.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => start(b.dataset.m));
 $('startCustom').onclick = () => start($('custom').value);
 $('end').onclick = () => confirm(t('confirmEnd')) && socket.emit('admin:end');
-$('reset').onclick = () => askReset((block) => socket.emit('admin:reset', { block }));
+$('reset').onclick = () => askReset(() => socket.emit('admin:reset'));
 $('showNums').onclick = () => socket.emit('admin:showNumbers', !state?.showNumbers);
-$('block').onclick = () => {
-  if (state?.blocked) socket.emit('admin:block', false);
-  else if (confirm(t('confirmBlock'))) socket.emit('admin:block', true);
-};
 function start(m) { socket.emit('admin:start', { minutes: parseFloat(m) }, (r) => r?.error && alert(t(r.error))); }
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
@@ -290,8 +287,6 @@ function render(s) {
   s = state;
   if (!s) return;
   $('showNums').textContent = '🔢 ' + t(s.showNumbers ? 'hideNumsOnScreen' : 'showNumsOnScreen');
-  $('block').textContent = (s.blocked ? '✅ ' + t('allowPlayers') : '⛔ ' + t('blockPlayers'));
-  $('block').className = s.blocked ? 'go' : 'stop';
   $('allowRepeat').checked = !!s.allowRepeat;
   // the setting boxes follow the game unless the admin is typing in one of them
   $('bombsOn').checked = !!s.bombsEnabled;
@@ -418,7 +413,7 @@ function renderNums() {
   const status = {};
   for (const tm of ['A', 'B']) for (const p of state.teams[tm].players) status[p.pin] = p.connected ? 'on' : 'off';
   $('numsLegend').innerHTML = `<span class="on">● ${esc(t('online'))}</span><span class="off">● ${esc(t('offline'))}</span><span class="free">● ${esc(t('freeNum'))}</span>`;
-  $('numsGame').textContent = t('game', { n: GAME });
+  $('numsGame').textContent = t('game', { n: GAME }); $('printNums').href = '/numbers?game=' + GAME;
   $('numsTA').textContent = teamName('A'); $('numsTB').textContent = teamName('B');
   for (const tm of ['A', 'B']) $('nums' + tm).innerHTML = state.numbers[tm].filter((n) => !numsFreeOnly || !status[n]).map((n) => `<span class="${status[n] || ''}">${n}</span>`).join('');
 }

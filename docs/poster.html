@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بوستر اللعبة · Lock Back</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style id="pageSize">@page { size:210mm 297mm; margin:0; }</style>
+<style>
+  :root { --navy:#13307a; --blue:#2f7be8; --yellow:#fbbf24; --ink:#1e2a44; --muted:#5b6785; --bg:#f4f8ff; --line:#dbe5f7; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:500 16px/1.6 "Cairo", system-ui, sans-serif; }
+  html[lang="en"] .ar, html[lang="ar"] .en { display:none !important; }
+  .bar { background:#fff; border-bottom:1px solid var(--line); }
+  .bar .in { max-width:1180px; margin:0 auto; padding:0 16px; height:56px; display:flex; align-items:center; gap:12px; }
+  .bar a.home { text-decoration:none; font-weight:900; color:var(--navy); }
+  .lang { margin-inline-start:auto; border:2px solid var(--navy); background:#fff; color:var(--navy); font:900 .9rem "Cairo",sans-serif; padding:4px 14px; border-radius:99px; cursor:pointer; }
+  .layout { max-width:1180px; margin:0 auto; padding:20px 16px 40px; display:grid; grid-template-columns:340px 1fr; gap:24px; align-items:start; }
+  @media (max-width:860px) { .layout { grid-template-columns:1fr; } }
+  .form { background:#fff; border:1px solid var(--line); border-radius:18px; padding:18px; position:sticky; top:12px; }
+  .form h1 { margin:0 0 4px; font-size:1.4rem; color:var(--navy); font-weight:900; }
+  .form p.hint { margin:0 0 14px; color:var(--muted); font-size:.92rem; }
+  label { display:block; font-weight:700; margin:12px 0 4px; font-size:.95rem; }
+  input, select { width:100%; font:600 1rem "Cairo",sans-serif; padding:9px 12px; border:1.5px solid var(--line); border-radius:10px; background:#fbfdff; color:var(--ink); }
+  input:focus, select:focus { outline:none; border-color:var(--blue); }
+  input.ltr { direction:ltr; text-align:left; }
+  small.note { display:block; color:var(--muted); font-size:.82rem; margin-top:3px; }
+  .print { margin-top:18px; width:100%; border:0; border-radius:14px; background:var(--navy); color:#fff; font:900 1.1rem "Cairo",sans-serif; padding:12px; cursor:pointer; box-shadow:0 4px 0 #0a1d4f; }
+  .print:active { transform:translateY(2px); box-shadow:none; }
+  .stage { background:#e3eaf7; border-radius:18px; padding:16px; display:flex; justify-content:center; overflow:hidden; }
+  .scaler { width:210mm; height:297mm; transform-origin:top center; flex:none; }
+  .scaler .p { box-shadow:0 10px 30px rgba(19,48,122,.25); }
+
+  /* ===== the poster itself, designed in mm on an A4 page (scaled up for A3 / banner when printing) ===== */
+  .p { position:relative; width:210mm; height:297mm; overflow:hidden; display:flex; flex-direction:column; align-items:center; padding:6mm 9mm 5mm; color:#13307a;
+       background:repeating-conic-gradient(from 0deg at 50% 30%, #e6f1ff 0 5deg, #fff 5deg 10deg); font-family:"Cairo", "SF Arabic", "Geeza Pro", sans-serif;
+       -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .p .c { position:absolute; border-radius:50%; }
+  .p .c1, .p .c2 { width:150mm; height:150mm; bottom:-80mm; background:#2f7be8; } .p .c1 { left:-90mm; } .p .c2 { right:-90mm; }
+  .p .c3, .p .c4 { width:120mm; height:120mm; bottom:-35mm; background:#fbbf24; } .p .c3 { left:-85mm; } .p .c4 { right:-85mm; }
+  .p .z { position:relative; }
+  .p .title { font-size:15mm; font-weight:900; line-height:1.15; text-align:center; color:#13307a; text-shadow:0 1mm 0 #fff; }
+  .p .top { margin-top:2mm; background:#13307a; color:#fff; border-radius:9mm; outline:1.2mm solid #13307a; border:.8mm dashed #fff; padding:1mm 7mm; font-size:7.5mm; font-weight:900; white-space:nowrap; }
+  .p .qrs { width:100%; margin-top:4mm; display:grid; grid-template-columns:1fr 1fr; gap:8mm; align-items:start; }
+  .p .q { display:flex; flex-direction:column; align-items:center; gap:2mm; min-width:0; }
+  .p .lab { display:flex; align-items:center; gap:2.5mm; background:#fff; border:.7mm solid #fbbf24; border-radius:7mm; padding:.6mm 4mm; font-size:7.4mm; font-weight:900; white-space:nowrap; }
+  .p .lab i { font-style:normal; width:10mm; height:10mm; border-radius:50%; background:#fbbf24; text-align:center; font:900 7mm/10mm sans-serif; }
+  .p .card { background:#fff; border:1mm solid #fbbf24; border-radius:6mm; padding:3mm; box-shadow:0 1.2mm 0 rgba(0,0,0,.12); }
+  .p .card svg { display:block; width:72mm; height:72mm; }
+  .p .info { font-size:5.4mm; font-weight:700; text-align:center; line-height:1.35; direction:ltr; max-width:92mm; word-break:break-all; }
+  .p .info b { color:#b3168e; }
+  .p .teams { width:100%; margin-top:3mm; display:flex; align-items:center; direction:ltr; }
+  .p .team { flex:1; padding:1mm 0; color:#fff; text-align:center; font:900 11mm/1.1 "Cairo",sans-serif; border:.9mm solid #13307a; }
+  .p .ta { background:linear-gradient(#3d8cff,#1f5fd0); border-radius:12mm 0 0 12mm; margin-right:-6mm; }
+  .p .tb { background:linear-gradient(#ff9a3c,#e8650a); border-radius:0 12mm 12mm 0; margin-left:-6mm; }
+  .p .vs { z-index:2; flex:none; width:16mm; height:16mm; border-radius:50%; background:#fff; border:.9mm solid #13307a; text-align:center; font:900 6.5mm/14.5mm sans-serif; }
+  .p .steps { width:100%; margin-top:3mm; display:flex; flex-direction:column; gap:2mm; }
+  .p .s { display:flex; align-items:center; gap:4mm; background:#fff; border:.8mm solid #13307a; border-radius:7mm; padding:1mm 5mm; box-shadow:0 1.2mm 0 rgba(0,0,0,.15); }
+  .p .n { flex:none; width:13mm; height:13mm; border-radius:50%; color:#fff; font:900 8.5mm/13mm sans-serif; text-align:center; box-shadow:inset 0 -1mm 0 rgba(0,0,0,.2); }
+  .p .s > div:nth-child(2) { flex:1; min-width:0; }
+  .p .s h2 { margin:0; font-size:8.6mm; line-height:1.25; font-weight:900; white-space:nowrap; }
+  .p .s p { margin:0; font-size:5.4mm; line-height:1.3; font-weight:700; color:#334; }
+  .p .lock { position:relative; top:1.6mm; }
+  .p .pics { margin-inline-start:auto; display:flex; gap:1.5mm; flex:none; } .p .pics img { height:13mm; }
+
+  @media print {
+    body { background:#fff; }
+    .bar, .form { display:none !important; }
+    .layout { display:block; padding:0; max-width:none; }
+    .stage { padding:0; background:none; border-radius:0; display:block; }
+    .scaler { transform:none !important; width:auto; height:auto; margin:0 !important; }
+    .scaler .p { box-shadow:none; zoom:var(--k, 1); }
+  }
+</style>
+</head>
+<body>
+<header class="bar"><div class="in">
+  <a class="home" href="./">← <span class="ar">الشرح</span><span class="en">Guide</span></a>
+  <button class="lang" id="lang">English</button>
+</div></header>
+
+<div class="layout">
+  <form class="form" id="f" onsubmit="return false">
+    <h1><span class="ar">🖨️ بوستر اللعبة</span><span class="en">🖨️ Game poster</span></h1>
+    <p class="hint"><span class="ar">اكتب بيانات الواي فاي ولينك اللعبة. البوستر بيتحدّث وانت بتكتب.</span><span class="en">Type your Wi-Fi details and the game link. The poster updates as you type.</span></p>
+
+    <label for="ssid"><span class="ar">اسم شبكة الواي فاي</span><span class="en">Wi-Fi network name</span></label>
+    <input id="ssid" class="ltr" value="Game Wi-Fi" autocomplete="off">
+    <label for="pass"><span class="ar">باسورد الواي فاي</span><span class="en">Wi-Fi password</span></label>
+    <input id="pass" class="ltr" value="12345678" autocomplete="off">
+    <small class="note"><span class="ar">سيبه فاضي لو الشبكة من غير باسورد.</span><span class="en">Leave empty for an open network.</span></small>
+    <label for="url"><span class="ar">لينك اللعبة</span><span class="en">Game link</span></label>
+    <input id="url" class="ltr" value="http://192.168.1.2:3080/g/1/join" autocomplete="off">
+    <small class="note"><span class="ar">هتلاقيه في لوحة الأدمن (زرار مشاركة) أو في الشاشة السودا بتاعة البرنامج.</span><span class="en">Find it in the admin board (Share button) or in the program's black window.</span></small>
+
+    <label for="size"><span class="ar">المقاس</span><span class="en">Size</span></label>
+    <select id="size">
+      <option value="a4">A4 · 21 × 29.7 cm</option>
+      <option value="a3">A3 · 29.7 × 42 cm</option>
+      <option value="banner">Banner · 145 × 205 cm</option>
+    </select>
+    <small class="note"><span class="ar">في نافذة الطباعة: خلي الهوامش "بدون" وشغّل "رسومات الخلفية".</span><span class="en">In the print dialog: margins "None" and turn on "Background graphics".</span></small>
+
+    <button class="print" id="printBtn" type="button"><span class="ar">اطبع / احفظ PDF</span><span class="en">Print / Save as PDF</span></button>
+  </form>
+
+  <div class="stage" id="stage"><div class="scaler" id="scaler">
+    <section class="p" id="poster">
+      <div class="c c1"></div><div class="c c2"></div><div class="c c3"></div><div class="c c4"></div>
+      <div class="z title" data-t="title"></div>
+      <div class="z top" data-t="win"></div>
+      <div class="z qrs">
+        <div class="q"><div class="lab"><i>1</i><span data-t="wifi"></span></div><div class="card" id="qrWifi"></div><div class="info" id="wifiInfo"></div></div>
+        <div class="q"><div class="lab"><i>2</i><span data-t="open"></span></div><div class="card" id="qrUrl"></div><div class="info" id="urlInfo"></div></div>
+      </div>
+      <div class="z teams"><div class="team ta">Team A</div><div class="vs">VS</div><div class="team tb">Team B</div></div>
+      <div class="z steps">
+        <div class="s"><div class="n" style="background:#e5304a">1</div><div><h2 data-t="s1h"></h2><p data-t="s1p"></p></div></div>
+        <div class="s"><div class="n" style="background:#4caf1a">2</div><div><h2 data-t="s2h"></h2><p data-t="s2p"></p></div></div>
+        <div class="s"><div class="n" style="background:#1f6fe0">3</div><div><h2 data-t="s3h"></h2><p data-t="s3p"></p></div><div class="pics"><img src="img/bronze.png" alt=""><img src="img/silver.png" alt=""><img src="img/gold.png" alt=""></div></div>
+        <div class="s"><div class="n" style="background:#f08a12">4</div><div><h2 data-t="s4h"></h2><p data-t="s4p"></p></div><div class="pics"><img src="img/classic.png" alt=""><img src="img/dynamite.png" alt=""></div></div>
+      </div>
+    </section>
+  </div></div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const T = {
+  ar: { title: 'لعبة الأرقام السرية', win: '🏆 الفريق صاحب النقط الأكتر بيكسب 🏆', wifi: 'اتصل بالـ Wi-Fi', open: 'ادخل اللعبة من هنا',
+        s1h: 'البس رقمك.. ولونه بيحدد فريقك', s1p: 'اكتب رقمك في الموبايل عشان تدخل اللعبة',
+        s2h: 'اكتب رقم خصمك = قفلته 🔒', s2p: 'واكتب رقم زميلك المقفول عشان تحرره',
+        s3h: 'دوّر على العملات', s3p: 'رقم تحت العملة.. اكتبه واكسب نقط',
+        s4h: 'احذر من القنابل', s4p: 'فعّلها على التاني.. أو فكّها قبل ما تنفجر',
+        net: 'Network', pw: 'Password', open_net: 'Open network' },
+  en: { title: 'The Secret Numbers Game', win: '🏆 The team with the most points wins 🏆', wifi: 'Join the Wi-Fi', open: 'Open the game',
+        s1h: 'Wear your number: its colour is your team', s1p: 'Type your number on your phone to join',
+        s2h: "Type an enemy's number = locked 🔒", s2p: "Type a locked teammate's number to free them",
+        s3h: 'Hunt for the coins', s3p: 'Type the number under a coin to score',
+        s4h: 'Watch out for bombs', s4p: 'Arm one against them, or defuse it in time',
+        net: 'Network', pw: 'Password', open_net: 'Open network' },
+};
+const SIZES = { a4: { w: 210, h: 297, k: 1 }, a3: { w: 297, h: 420, k: 297 / 210 }, banner: { w: 1450, h: 2050.7, k: 1450 / 210 } };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const wifiEsc = (s) => String(s).replace(/([\\;,:"])/g, '\\$1'); // special characters in a Wi-Fi QR are escaped with a backslash
+
+// a QR code as a crisp SVG (one path, scales to any print size)
+function qrSvg(text) {
+  if (typeof qrcode !== 'function') return '<svg viewBox="0 0 10 10"><text x="5" y="6" font-size="1.4" text-anchor="middle">QR…</text></svg>';
+  if (qrcode.stringToBytesFuncs && qrcode.stringToBytesFuncs['UTF-8']) qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+  const q = qrcode(0, 'M'); q.addData(text || ' '); q.make();
+  const n = q.getModuleCount(), m = 2; let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + m} ${r + m}h1v1h-1z`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + 2 * m} ${n + 2 * m}" shape-rendering="crispEdges"><path fill="#000" d="${d}"/></svg>`;
+}
+
+let lang = 'ar';
+function draw() {
+  const t = T[lang], ssid = $('ssid').value.trim(), pass = $('pass').value, url = $('url').value.trim();
+  document.querySelectorAll('#poster [data-t]').forEach((el) => { el.innerHTML = esc(t[el.dataset.t]).replace('🔒', '<span class="lock">🔒</span>'); });
+  $('qrWifi').innerHTML = qrSvg(`WIFI:T:${pass ? 'WPA' : 'nopass'};S:${wifiEsc(ssid)};${pass ? 'P:' + wifiEsc(pass) + ';' : ''};`);
+  $('qrUrl').innerHTML = qrSvg(url);
+  $('wifiInfo').innerHTML = `${t.net}: <b>${esc(ssid)}</b><br>${pass ? `${t.pw}: <b>${esc(pass)}</b>` : t.open_net}`;
+  $('urlInfo').textContent = url;
+  const s = SIZES[$('size').value];
+  $('pageSize').textContent = `@page { size:${s.w}mm ${s.h}mm; margin:0; }`;
+  $('poster').style.setProperty('--k', s.k);
+  fit();
+}
+// the preview always shows the whole A4 design, scaled to the space it has
+function fit() {
+  const sc = $('scaler'), avail = $('stage').clientWidth - 32, w = sc.offsetWidth, h = sc.offsetHeight;
+  const k = Math.min(1, avail / w);
+  sc.style.transform = `scale(${k})`;
+  sc.style.marginBottom = `${-(1 - k) * h}px`;
+}
+function setLang(l) {
+  lang = l; document.documentElement.lang = l; document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
+  $('poster').dir = l === 'ar' ? 'rtl' : 'ltr';
+  $('lang').textContent = l === 'ar' ? 'English' : 'عربي';
+  document.title = l === 'ar' ? 'بوستر اللعبة · Lock Back' : 'Game poster · Lock Back';
+  try { localStorage.setItem('lb-site-lang', l); } catch {}
+  draw();
+}
+// remember what was typed on this device, so the poster can be printed again later
+const FIELDS = ['ssid', 'pass', 'url', 'size'];
+try { const s = JSON.parse(localStorage.getItem('lb-poster') || '{}'); FIELDS.forEach((k) => { if (s[k] != null) $(k).value = s[k]; }); } catch {}
+// a shared link can fill the form: poster.html?ssid=...&pass=...&url=...&size=banner
+{ const q = new URLSearchParams(location.search); FIELDS.forEach((k) => { if (q.has(k) && (k !== 'size' || SIZES[q.get(k)])) $(k).value = q.get(k); }); }
+FIELDS.forEach((k) => $(k).addEventListener('input', () => {
+  try { localStorage.setItem('lb-poster', JSON.stringify(Object.fromEntries(FIELDS.map((f) => [f, $(f).value])))); } catch {}
+  draw();
+}));
+$('lang').onclick = () => setLang(lang === 'ar' ? 'en' : 'ar');
+$('printBtn').onclick = () => window.print();
+window.addEventListener('resize', fit);
+let saved = null; try { saved = localStorage.getItem('lb-site-lang'); } catch {}
+setLang(new URLSearchParams(location.search).get('lang') || saved || 'ar');
+window.addEventListener('load', draw); // again once the QR library and fonts are in
+</script>
+</body>
+</html>

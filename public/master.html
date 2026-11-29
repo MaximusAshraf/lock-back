@@ -76,6 +76,7 @@
     <button id="keyBtn" style="display:none"></button>
     <button class="go" id="bigBtn"></button>
     <button class="go" id="coinsBtn"></button>
+    <button class="go" id="numsPrintBtn"></button>
   </div>
 
   <div class="grid" id="cards"></div>
@@ -110,7 +111,7 @@ async function init() {
   $('cards').innerHTML = ids.map(card).join('');
   applyLang();
   $('bigBtn').textContent = '🖥 ' + t('bigScreen');
-  $('coinsBtn').textContent = '🪙 ' + t('printCoins');
+  $('coinsBtn').textContent = '🪙 ' + t('printCoins'); $('numsPrintBtn').textContent = '🔢 ' + t('printNumbers');
   ids.forEach(wire);
 }
 
@@ -128,7 +129,6 @@ function card(id) {
     <div class="acts">
       <button class="full" data-act="toggle" data-id="${id}"></button>
       <button data-act="reset" data-id="${id}"></button>
-      <button data-act="block" data-id="${id}"></button>
       <button data-act="share" data-id="${id}"></button>
       <a class="full" href="/g/${id}/admin"><button class="open"></button></a>
     </div>
@@ -157,9 +157,6 @@ function labels(id) {
   const el = $('g' + id);
   el.querySelector('.tA').textContent = teamName('A'); el.querySelector('.tB').textContent = teamName('B');
   el.querySelector('[data-act=reset]').textContent = '↺ ' + t('resetGame');
-  const blk = el.querySelector('[data-act=block]'), blocked = !!G[id].state?.blocked;
-  blk.textContent = blocked ? '✅ ' + t('allowPlayers') : '⛔ ' + t('blockPlayers');
-  blk.className = blocked ? 'go' : 'stop';
   el.querySelector('[data-act=share]').textContent = '📱 ' + t('share');
   el.querySelector('.open').textContent = '⚙ ' + t('fullBoard');
   el.querySelector('h2').textContent = t('game', { n: id });
@@ -232,11 +229,7 @@ $('cards').addEventListener('click', (e) => {
     else if (phase === 'countdown') G[id].socket.emit('admin:end');          // cancel before it begins
     else if (confirm(t('confirmEnd'))) G[id].socket.emit('admin:end');       // end a running round
   }
-  else if (b.dataset.act === 'reset') askReset((block) => G[id].socket.emit('admin:reset', { block }));
-  else if (b.dataset.act === 'block') {
-    if (G[id].state?.blocked) G[id].socket.emit('admin:block', false);
-    else if (confirm(t('confirmBlock'))) G[id].socket.emit('admin:block', true);
-  }
+  else if (b.dataset.act === 'reset') askReset(() => G[id].socket.emit('admin:reset'));
   else if (b.dataset.act === 'share') openShare(id);
 });
 $('cards').addEventListener('click', async (e) => {
@@ -278,6 +271,7 @@ async function copyLink(i, btn) {
 }
 // ----- big screen: opens the scoreboard (scores only, no numbers) in its own window for a projector -----
 $('coinsBtn').onclick = () => window.open('/coins', '_blank');
+$('numsPrintBtn').onclick = () => window.open('/numbers', '_blank');
 $('bigBtn').onclick = () => window.open('/screen', 'lockback-screen');
 
 // ----- admin link for another device (only shown on the laptop that runs the server) -----

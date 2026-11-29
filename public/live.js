@@ -21,23 +21,9 @@ function keepAlive(socket, resync) {
   return check;
 }
 
-// Reset popup shared by the admin pages: asks whether to also block players, then calls done(block) (not called on Cancel).
+// Reset confirmation shared by the admin pages: calls done() when the admin confirms (reset removes every player).
 function askReset(done) {
-  const box = document.createElement('div');
-  box.style.cssText = 'position:fixed;inset:0;background:rgba(5,8,14,.8);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px';
-  const btn = (txt, bg, fg) => `<button style="padding:12px 16px;border:0;border-radius:10px;font-weight:700;font-size:1rem;cursor:pointer;background:${bg};color:${fg}">${txt}</button>`;
-  box.innerHTML = `<div style="background:#1b2230;color:#eef2f8;border-radius:16px;padding:22px;max-width:420px;width:100%;font-family:system-ui,sans-serif">
-    <h2 style="margin:0 0 8px">${t('resetAskTitle')}</h2>
-    <p style="margin:0 0 6px;color:#8b97ab">${t('confirmReset')}</p>
-    <p style="margin:0 0 16px;font-weight:700">${t('resetAskBody')}</p>
-    <div style="display:grid;gap:8px">${btn(t('resetAndBlock'), '#ef4444', '#fff')}${btn(t('resetOnly'), '#34405a', '#eef2f8')}${btn(t('cancel'), 'transparent', '#8b97ab')}</div></div>`;
-  const b = box.querySelectorAll('button');
-  const close = () => box.remove();
-  b[0].onclick = () => { close(); done(true); };
-  b[1].onclick = () => { close(); done(false); };
-  b[2].onclick = close;
-  box.onclick = (e) => { if (e.target === box) close(); };
-  document.body.appendChild(box);
+  if (confirm(t('confirmReset'))) done();
 }
 
 // Share dialog: with several network addresses, show ONE QR and let the admin choose which address.

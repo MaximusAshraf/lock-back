@@ -4,7 +4,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 const { getShareInfo } = require('./share');
 
-const GAMES = Math.max(1, Math.min(9, parseInt(process.env.GAMES, 10) || 3));
+const GAMES = Math.max(1, Math.min(9, parseInt(process.env.GAMES, 10) || 1));
 const LAUNCHER_PORT = process.env.LAUNCHER_PORT || 3001;
 let child = null;
 
@@ -65,7 +65,7 @@ http.createServer((req, res) => {
   }
   if (req.url === '/go-admin') {
     const host = (req.headers.host || 'localhost').split(':')[0];
-    res.writeHead(302, { Location: `http://${host}:${process.env.HTTP_PORT || (Number(process.env.PORT) || 3000) + 80}/` });
+    res.writeHead(302, { Location: `http://${host}:${process.env.HTTP_PORT || (Number(process.env.PORT) || 3000) + 80}/admin` });
     return res.end();
   }
   res.setHeader('Content-Type', 'text/html');

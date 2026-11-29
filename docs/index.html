@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لعبة الأرقام السرية · Lock Back</title>
+<meta name="description" content="لعبة فريقين على الموبايل: البس رقمك، واكتب رقم خصمك عشان تقفله. شرح التجهيز وطريقة اللعب.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#13307a; --blue:#2f7be8; --yellow:#fbbf24; --a:#2563eb; --b:#e8650a; --ink:#1e2a44; --muted:#5b6785; --bg:#f4f8ff; --card:#fff; --line:#dbe5f7; }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:500 17px/1.7 "Cairo", system-ui, sans-serif; }
+  html[lang="en"] .ar, html[lang="ar"] .en { display:none !important; }
+  a { color:var(--blue); }
+  .wrap { max-width:1040px; margin:0 auto; padding:0 16px; }
+  /* top bar */
+  .bar { position:sticky; top:0; z-index:5; background:rgba(244,248,255,.92); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); }
+  .bar .wrap { display:flex; align-items:center; gap:12px; height:58px; }
+  .bar b { font-weight:900; color:var(--navy); font-size:1.05rem; }
+  .bar nav { margin-inline-start:auto; display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .bar nav a { text-decoration:none; color:var(--ink); font-weight:700; font-size:.92rem; padding:6px 10px; border-radius:99px; }
+  .bar nav a:hover { background:#e4ecfb; }
+  .lang { border:2px solid var(--navy); background:#fff; color:var(--navy); font:900 .9rem "Cairo",sans-serif; padding:4px 14px; border-radius:99px; cursor:pointer; }
+  @media (max-width:720px) { .bar nav a.hide-sm { display:none; } }
+  /* hero */
+  .hero { background:repeating-conic-gradient(from 0deg at 50% 0%, #e6f1ff 0 5deg, #fff 5deg 10deg); border-bottom:1px solid var(--line); overflow:hidden; }
+  .hero .wrap { display:grid; grid-template-columns:1.2fr .8fr; gap:28px; align-items:center; padding-top:44px; padding-bottom:44px; }
+  .hero h1 { margin:0; font-size:clamp(2.1rem, 6vw, 3.6rem); line-height:1.15; font-weight:900; color:var(--navy); }
+  .hero p.lead { font-size:clamp(1.05rem, 2.6vw, 1.3rem); color:var(--muted); margin:14px 0 22px; }
+  .btns { display:flex; gap:10px; flex-wrap:wrap; }
+  .btn { display:inline-flex; align-items:center; gap:8px; text-decoration:none; font-weight:900; padding:12px 22px; border-radius:14px; background:var(--navy); color:#fff; box-shadow:0 4px 0 #0a1d4f; }
+  .btn.alt { background:var(--yellow); color:var(--navy); box-shadow:0 4px 0 #c48c06; }
+  .btn:active { transform:translateY(2px); box-shadow:none; }
+  .phone { justify-self:center; width:min(260px, 70vw); border-radius:34px; border:8px solid #0d1526; box-shadow:0 20px 40px rgba(19,48,122,.25); overflow:hidden; background:#0d1526; transform:rotate(-3deg); }
+  .phone img { display:block; width:100%; }
+  .teams { display:flex; margin-top:22px; max-width:420px; }
+  .teams span { flex:1; text-align:center; color:#fff; font-weight:900; padding:6px 0; }
+  .teams .ta { background:var(--a); border-radius:0 99px 99px 0; } html[dir="ltr"] .teams .ta { border-radius:99px 0 0 99px; }
+  .teams .tb { background:var(--b); border-radius:99px 0 0 99px; } html[dir="ltr"] .teams .tb { border-radius:0 99px 99px 0; }
+  @media (max-width:760px) { .hero .wrap { grid-template-columns:1fr; } .phone { width:220px; } }
+  /* sections */
+  section.s { padding:52px 0 8px; }
+  h2 { font-size:clamp(1.6rem, 4vw, 2.2rem); color:var(--navy); margin:0 0 6px; font-weight:900; }
+  .sub { color:var(--muted); margin:0 0 24px; }
+  /* timeline of steps */
+  .steps { list-style:none; margin:0; padding:0; display:grid; gap:14px; counter-reset:st; }
+  .steps li { counter-increment:st; position:relative; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px 18px; padding-inline-start:78px; min-height:76px; box-shadow:0 2px 0 rgba(19,48,122,.06); }
+  .steps li::before { content:counter(st); position:absolute; inset-inline-start:16px; top:16px; width:46px; height:46px; border-radius:50%; background:var(--c, var(--blue)); color:#fff; font:900 1.4rem/46px "Cairo",sans-serif; text-align:center; box-shadow:inset 0 -3px 0 rgba(0,0,0,.2); }
+  .steps h3 { margin:0; font-size:1.15rem; font-weight:900; }
+  .steps p { margin:4px 0 0; color:var(--muted); }
+  .steps .ic { font-size:1.3rem; }
+  .pics { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .pics img { height:54px; }
+  .chip { display:inline-block; font-weight:900; color:#fff; padding:0 10px; border-radius:99px; font-size:.9rem; }
+  .chip.a { background:var(--a); } .chip.b { background:var(--b); }
+  /* two columns: organizer / player */
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+  @media (max-width:820px) { .two { grid-template-columns:1fr; } }
+  .who { display:inline-flex; align-items:center; gap:8px; font-weight:900; color:var(--navy); background:#e4ecfb; border-radius:99px; padding:2px 14px; margin-bottom:12px; }
+  /* rules cards */
+  .rules { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:14px; }
+  .rule { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; border-top:6px solid var(--c, var(--blue)); }
+  .rule .big { font-size:2rem; line-height:1; }
+  .rule h3 { margin:8px 0 4px; font-size:1.15rem; font-weight:900; }
+  .rule p { margin:0; color:var(--muted); }
+  .rule .pts { margin-top:8px; font-weight:900; color:var(--navy); }
+  /* score table */
+  table { width:100%; border-collapse:collapse; background:var(--card); border-radius:16px; overflow:hidden; border:1px solid var(--line); }
+  td { padding:10px 14px; border-bottom:1px solid var(--line); }
+  tr:last-child td { border-bottom:0; }
+  td.p { font-weight:900; text-align:center; width:90px; direction:ltr; }
+  td.p.g { color:#16a34a; } td.p.r { color:#dc2626; }
+  /* screenshots */
+  .shots { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:16px; }
+  .shots figure { margin:0; text-align:center; }
+  .shots img { width:100%; border-radius:22px; border:5px solid #0d1526; box-shadow:0 10px 24px rgba(19,48,122,.18); }
+  .shots figcaption { font-weight:700; margin-top:8px; color:var(--muted); font-size:.95rem; }
+  /* poster call to action */
+  .cta { margin:56px 0 0; background:var(--navy); color:#fff; border-radius:24px; padding:28px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+  .cta h2 { color:#fff; }
+  .cta p { margin:0; color:#c9d6f5; }
+  .cta div { flex:1; min-width:240px; }
+  .tip { background:#fff8e1; border:1px solid #f7d774; border-radius:14px; padding:12px 16px; margin-top:16px; }
+  footer { text-align:center; color:var(--muted); padding:40px 16px; font-size:.9rem; }
+</style>
+</head>
+<body>
+
+<header class="bar"><div class="wrap">
+  <b>🔒 <span class="ar">الأرقام السرية</span><span class="en">Lock Back</span></b>
+  <nav>
+    <a href="#setup" class="hide-sm"><span class="ar">التجهيز</span><span class="en">Setup</span></a>
+    <a href="#play" class="hide-sm"><span class="ar">الدخول</span><span class="en">Join</span></a>
+    <a href="#rules" class="hide-sm"><span class="ar">القواعد</span><span class="en">Rules</span></a>
+    <a href="poster.html"><span class="ar">🖨️ البوستر</span><span class="en">🖨️ Poster</span></a>
+    <button class="lang" id="lang">English</button>
+  </nav>
+</div></header>
+
+<div class="hero"><div class="wrap">
+  <div>
+    <h1><span class="ar">لعبة الأرقام السرية</span><span class="en">The Secret Numbers Game</span></h1>
+    <p class="lead">
+      <span class="ar">لعبة فريقين بالموبايل في مكان واسع. كل لاعب لابس رقم من 4 أرقام. اكتب رقم لاعب من الفريق التاني على موبايلك وهتقفله، ودوّر على العملات المستخبية عشان تجمع نقط أكتر.</span>
+      <span class="en">A two-team phone game for a big open space. Every player wears a 4-digit number. Type an enemy's number on your phone to lock them, and hunt for hidden coins to score more.</span>
+    </p>
+    <div class="btns">
+      <a class="btn" href="#setup"><span class="ar">ازاي نجهّزها؟</span><span class="en">How to set it up</span></a>
+      <a class="btn alt" href="poster.html"><span class="ar">🖨️ اطبع البوستر</span><span class="en">🖨️ Print the poster</span></a>
+    </div>
+    <div class="teams"><span class="ta">Team A</span><span class="tb">Team B</span></div>
+  </div>
+  <div class="phone"><img class="ar" src="img/ar-p-run.png" alt="شاشة اللعب على الموبايل"><img class="en" src="img/en-p-run.png" alt="The game screen on a phone"></div>
+</div></div>
+
+<main class="wrap">
+
+<!-- ================= setup ================= -->
+<section class="s" id="setup">
+  <h2><span class="ar">قبل اللعبة: التجهيز</span><span class="en">Before the game: setup</span></h2>
+  <p class="sub"><span class="ar">ده دور المنظّم. محتاج لابتوب وراوتر واي فاي وطابعة.</span><span class="en">This is the organizer's part. You need a laptop, a Wi-Fi router and a printer.</span></p>
+  <ol class="steps">
+    <li style="--c:#13307a">
+      <h3><span class="ar">شغّل اللعبة على اللابتوب</span><span class="en">Run the game on the laptop</span></h3>
+      <p><span class="ar">نزّل البرنامج من <a href="https://github.com/MaximusAshraf/lock-back/releases/latest">صفحة التحميل</a> (ويندوز أو ماك)، فك الضغط، وافتح <b>LockBack</b>. لوحة الأدمن هتفتح لوحدها.</span>
+         <span class="en">Download the program from the <a href="https://github.com/MaximusAshraf/lock-back/releases/latest">download page</a> (Windows or Mac), unzip it and open <b>LockBack</b>. The admin board opens by itself.</span></p>
+    </li>
+    <li style="--c:#2f7be8">
+      <h3><span class="ar">وصّل اللابتوب بالراوتر</span><span class="en">Connect the laptop to the router</span></h3>
+      <p><span class="ar">اربط اللابتوب بالواي فاي بتاع اللعبة. الأفضل تحجز للابتوب عنوان IP ثابت من إعدادات الراوتر، عشان لينك اللعبة اللي على البوستر يفضل شغال.</span>
+         <span class="en">Join the laptop to the game's Wi-Fi. Best: reserve a fixed IP for the laptop in the router settings, so the join link on the poster keeps working.</span></p>
+    </li>
+    <li style="--c:#b3168e">
+      <h3><span class="ar">🖨️ اطبع البوستر</span><span class="en">🖨️ Print the poster</span></h3>
+      <p><span class="ar">من <a href="poster.html">صفحة البوستر</a> اكتب اسم الواي فاي والباسورد ولينك اللعبة، هيطلع بوستر فيه QR للواي فاي و QR للعبة. علّقه في مدخل المكان.</span>
+         <span class="en">On the <a href="poster.html">poster page</a> type the Wi-Fi name, password and game link: you get a poster with a Wi-Fi QR and a game QR. Hang it at the entrance.</span></p>
+    </li>
+    <li style="--c:#e5304a">
+      <h3><span class="ar">اطبع أرقام الفرق</span><span class="en">Print the team numbers</span></h3>
+      <p><span class="ar">من لوحة الأدمن اضغط <b>طباعة الأرقام</b>: كل رقم في صفحة لوحده، وتحته شريط بلون فريقه
+        <span class="chip a">Team A</span> <span class="chip b">Team B</span>.</span>
+         <span class="en">In the admin board press <b>Print numbers</b>: one number per page with a band in its team's colour
+        <span class="chip a">Team A</span> <span class="chip b">Team B</span>.</span></p>
+    </li>
+    <li style="--c:#f08a12">
+      <h3><span class="ar">اطبع العملات والقنابل</span><span class="en">Print the coins and bombs</span></h3>
+      <p><span class="ar">من لوحة الأدمن اضغط <b>طباعة العملات</b>: 22 عملة (2 دهبي، 8 فضي، 12 برونزي) و4 قنابل. كل واحدة تحتها رقمها.</span>
+         <span class="en">In the admin board press <b>Print coins</b>: 22 coins (2 gold, 8 silver, 12 bronze) and 4 bombs, each with its number under it.</span></p>
+      <div class="pics"><img src="img/gold.png" alt=""><img src="img/silver.png" alt=""><img src="img/bronze.png" alt=""><img src="img/classic.png" alt=""><img src="img/dynamite.png" alt=""><img src="img/grenade.png" alt=""><img src="img/mine.png" alt=""></div>
+    </li>
+    <li style="--c:#4caf1a">
+      <h3><span class="ar">👕 وزّع الأرقام على اللاعبين</span><span class="en">👕 Hand the numbers to the players</span></h3>
+      <p><span class="ar">كل لاعب ياخد رقم ويلبسه أو يعلّقه على هدومه: تيشيرت، فيست، كاب، أي حاجة. المهم الرقم يكون باين.</span>
+         <span class="en">Each player takes one number and wears it or pins it on: a T-shirt, a vest, a cap, anything. The number must be visible.</span></p>
+    </li>
+    <li style="--c:#0e9f8f">
+      <h3><span class="ar">🗺️ خبّي العملات والقنابل</span><span class="en">🗺️ Hide the coins and bombs</span></h3>
+      <p><span class="ar">وزّعها في مكان اللعب الواسع: ورا الأشجار، على الحيطان، تحت الكراسي. كل ما تبعد عن بعض، اللعبة تبقى أحلى.</span>
+         <span class="en">Spread them around the play area: behind trees, on walls, under chairs. The further apart, the better the game.</span></p>
+    </li>
+    <li style="--c:#13307a">
+      <h3><span class="ar">▶️ ابدأ الجولة من الأدمن</span><span class="en">▶️ Start the round from the admin board</span></h3>
+      <p><span class="ar">لما الكل يدخل اللعبة ويلبس رقمه، اختار مدة الجولة من لوحة الأدمن واضغط <b>ابدأ</b>. فيه عد تنازلي 3 ثواني وبعدها اللعب بيبدأ.</span>
+         <span class="en">When everyone has joined and is wearing their number, choose the round length in the admin board and press <b>Start</b>. A 3-second countdown, then the round begins.</span></p>
+    </li>
+  </ol>
+</section>
+
+<!-- ================= players join ================= -->
+<section class="s" id="play">
+  <h2><span class="ar">للاعبين: ازاي تدخل</span><span class="en">For players: how to join</span></h2>
+  <p class="sub"><span class="ar">3 خطوات من البوستر.</span><span class="en">Three steps from the poster.</span></p>
+  <div class="two">
+    <ol class="steps">
+      <li style="--c:#fbbf24"><h3><span class="ar">📶 اتصل بالواي فاي</span><span class="en">📶 Join the Wi-Fi</span></h3>
+        <p><span class="ar">صوّر أول QR على البوستر بكاميرا الموبايل، أو اكتب اسم الشبكة والباسورد.</span><span class="en">Scan the first QR on the poster with your camera, or type the network name and password.</span></p></li>
+      <li style="--c:#2f7be8"><h3><span class="ar">🔗 افتح لينك اللعبة</span><span class="en">🔗 Open the game link</span></h3>
+        <p><span class="ar">صوّر تاني QR، أو اكتب اللينك المكتوب تحته في المتصفح.</span><span class="en">Scan the second QR, or type the link printed under it in your browser.</span></p></li>
+      <li style="--c:#4caf1a"><h3><span class="ar">🔢 اكتب رقمك واسمك</span><span class="en">🔢 Type your number and name</span></h3>
+        <p><span class="ar">اكتب الرقم اللي لابسه. الرقم هو اللي بيحدد فريقك. استنى لحد ما الأدمن يبدأ الجولة.</span><span class="en">Type the number you're wearing. It decides your team. Wait for the admin to start the round.</span></p></li>
+    </ol>
+    <div class="shots">
+      <figure><img class="ar" src="img/ar-p-join.png" alt=""><img class="en" src="img/en-p-join.png" alt=""><figcaption><span class="ar">شاشة الدخول</span><span class="en">Join screen</span></figcaption></figure>
+      <figure><img class="ar" src="img/ar-p-run.png" alt=""><img class="en" src="img/en-p-run.png" alt=""><figcaption><span class="ar">أثناء اللعب</span><span class="en">During the round</span></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ================= rules ================= -->
+<section class="s" id="rules">
+  <h2><span class="ar">طريقة اللعب</span><span class="en">How to play</span></h2>
+  <p class="sub"><span class="ar">كل حاجة بتتكتب على نفس لوحة الأرقام في الموبايل: رقم لاعب، أو رقم عملة، أو رقم قنبلة.</span><span class="en">Everything is typed on the same keypad: a player's number, a coin's number or a bomb's number.</span></p>
+  <div class="rules">
+    <div class="rule" style="--c:#e5304a"><div class="big">🔒</div>
+      <h3><span class="ar">اقفل خصمك</span><span class="en">Lock an enemy</span></h3>
+      <p><span class="ar">اقرأ الرقم اللي لابسه لاعب من الفريق التاني واكتبه. هيتقفل كام ثانية ومايقدرش يلعب.</span><span class="en">Read the number an enemy is wearing and type it. They are locked for a few seconds and can't play.</span></p></div>
+    <div class="rule" style="--c:#4caf1a"><div class="big">🔓</div>
+      <h3><span class="ar">حرّر زميلك</span><span class="en">Free a teammate</span></h3>
+      <p><span class="ar">لو زميلك اتقفل، اكتب رقمه وهترجّعه للعب على طول.</span><span class="en">If a teammate is locked, type their number to bring them back at once.</span></p></div>
+    <div class="rule" style="--c:#fbbf24"><div class="big">🪙</div>
+      <h3><span class="ar">اجمع العملات</span><span class="en">Collect coins</span></h3>
+      <p><span class="ar">لاقي عملة واكتب الرقم اللي تحتها. نفس اللاعب يقدر ياخد نفس العملة تاني بعد ما الوقت بتاعها يخلص.</span><span class="en">Find a coin and type the number under it. The same player can take the same coin again after its wait.</span></p>
+      <div class="pics"><img src="img/gold.png" alt="" style="height:40px"><img src="img/silver.png" alt="" style="height:40px"><img src="img/bronze.png" alt="" style="height:40px"></div>
+      <p class="pts"><span class="ar">دهبي <bdi dir="ltr">+5</bdi> · كل 30 ثانية<br>فضي <bdi dir="ltr">+3</bdi> · كل 20 ثانية<br>برونزي <bdi dir="ltr">+1</bdi> · كل 10 ثواني</span><span class="en">Gold +5 · every 30 s<br>Silver +3 · every 20 s<br>Bronze +1 · every 10 s</span></p></div>
+    <div class="rule" style="--c:#f08a12"><div class="big">💣</div>
+      <h3><span class="ar">القنابل</span><span class="en">Bombs</span></h3>
+      <p><span class="ar">اكتب رقم قنبلة عشان تفعّلها على الفريق التاني، وده بيتدفع من عملات فريقك. الفريق التاني لازم حد منه يكتب نفس الرقم قبل ما تنفجر، وإلا 10% من لاعيبته هيتقفلوا.</span><span class="en">Type a bomb's number to arm it against the other team; it's paid from your team's coins. Someone on the other team must type the same number before it goes off, or 10% of their players get locked.</span></p></div>
+  </div>
+
+  <h2 style="margin-top:40px;font-size:1.5rem"><span class="ar">🏆 مين بيكسب؟</span><span class="en">🏆 Who wins?</span></h2>
+  <p class="sub"><span class="ar">الفريق اللي معاه نقط أكتر لما وقت الجولة يخلص بيكسبها.</span><span class="en">The team with more points when the round time ends wins the round.</span></p>
+  <table>
+    <tr><td><span class="ar">قفلت لاعب من الفريق التاني</span><span class="en">You locked an enemy</span></td><td class="p g">+1</td></tr>
+    <tr><td><span class="ar">فريقك لما حد منه يتقفل</span><span class="en">Your team when one of you is locked</span></td><td class="p r">−1</td></tr>
+    <tr><td><span class="ar">حرّرت زميل مقفول</span><span class="en">You freed a locked teammate</span></td><td class="p g">+1</td></tr>
+    <tr><td><span class="ar">عملة دهبي / فضي / برونزي</span><span class="en">Gold / silver / bronze coin</span></td><td class="p g">+5 / +3 / +1</td></tr>
+    <tr><td><span class="ar">فكّيت قنبلة متفعّلة على فريقك</span><span class="en">You defused a bomb aimed at your team</span></td><td class="p g">+3</td></tr>
+  </table>
+
+  <div class="shots" style="margin-top:28px">
+    <figure><img class="ar" src="img/ar-p-lock.png" alt=""><img class="en" src="img/en-p-lock.png" alt=""><figcaption><span class="ar">اتقفلت</span><span class="en">You're locked</span></figcaption></figure>
+    <figure><img class="ar" src="img/ar-p-bomb.png" alt=""><img class="en" src="img/en-p-bomb.png" alt=""><figcaption><span class="ar">قنبلة متفعّلة</span><span class="en">A bomb is armed</span></figcaption></figure>
+    <figure><img class="ar" src="img/ar-p-result.png" alt=""><img class="en" src="img/en-p-result.png" alt=""><figcaption><span class="ar">نتيجة الجولة</span><span class="en">Round result</span></figcaption></figure>
+  </div>
+  <p class="tip"><span class="ar">💡 مفيش تكرار: ماينفعش تكتب نفس الرقم مرتين ورا بعض. ولو اتقفلت، بترجع لوحدك بعد كام ثانية.</span><span class="en">💡 No repeats: you can't type the same number twice in a row. If you get locked, you come back by yourself after a few seconds.</span></p>
+  <p class="tip"><span class="ar">🚪 حصلت مشكلة في الموبايل؟ اضغط <b>خروج</b> فوق وادخل برقمك تاني. ولو الموبايل فضل أوفلاين 10 دقايق، اللاعب بيخرج لوحده ويكتب رقمه تاني. و<b>إعادة الضبط</b> من الأدمن بتطلّع كل اللاعبين، وكل واحد يدخل برقمه من جديد.</span><span class="en">🚪 Phone trouble? Press <b>Exit</b> at the top and join again with your number. A phone that stays offline for 10 minutes leaves the game by itself and types its number again. The admin's <b>Reset</b> removes every player; each one joins again with their number.</span></p>
+</section>
+
+<div class="cta">
+  <div>
+    <h2><span class="ar">🖨️ جاهز تطبع البوستر؟</span><span class="en">🖨️ Ready to print the poster?</span></h2>
+    <p><span class="ar">اكتب بيانات الواي فاي ولينك اللعبة، واختار المقاس: A4 أو A3 أو بنر بعرض 145 سم.</span><span class="en">Type your Wi-Fi details and game link, then pick a size: A4, A3 or a 145 cm banner.</span></p>
+  </div>
+  <a class="btn alt" href="poster.html"><span class="ar">افتح صفحة البوستر</span><span class="en">Open the poster page</span></a>
+</div>
+
+</main>
+<footer><span class="ar">لعبة الأرقام السرية (Lock Back) · </span><span class="en">Lock Back · </span><a href="https://github.com/MaximusAshraf/lock-back">GitHub</a></footer>
+
+<script>
+  // Arabic by default; ?lang=en or the button switches, and the choice is remembered on this device
+  const KEY = 'lb-site-lang';
+  function setLang(l) {
+    document.documentElement.lang = l; document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
+    document.getElementById('lang').textContent = l === 'ar' ? 'English' : 'عربي';
+    document.title = l === 'ar' ? 'لعبة الأرقام السرية · Lock Back' : 'Lock Back · The Secret Numbers Game';
+    try { localStorage.setItem(KEY, l); } catch {}
+  }
+  let saved = null; try { saved = localStorage.getItem(KEY); } catch {}
+  setLang(new URLSearchParams(location.search).get('lang') || saved || 'ar');
+  document.getElementById('lang').onclick = () => setLang(document.documentElement.lang === 'ar' ? 'en' : 'ar');
+</script>
+</body>
+</html>

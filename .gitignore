@@ -7,3 +7,7 @@ data/cert.json
 # standalone builds (hundreds of MB) - rebuild with `npm run build`, or attach to a GitHub Release
 dist/
 release/
+
+# event posters: large PDFs that also show the event's Wi-Fi password (make posters from docs/poster.html)
+print/promo/
+print/qr/

@@ -8,6 +8,7 @@ const bombList = require('./bombs');
 const DEFAULT_RETURNS = 5;      // how many times a player can come back after being locked, per round (admin can change it)
 const DEFAULT_RESPAWN_MS = 7000;  // how long a locked player is out before coming back (admin can change it)
 const COUNTDOWN_MS = 3000;
+const OFFLINE_KICK_MS = Number(process.env.OFFLINE_KICK_MS) || 10 * 60000; // a player whose phone stays offline this long is removed and must type their number again
 const TEAMS = ['A', 'B'];
 
 // ---------- bombs: a team pays coins to arm one, the other team must defuse it before it goes off ----------
@@ -77,7 +78,6 @@ const game = {
   botsPlay: true, // testing: bots take shots during rounds
   botsBalance: false, // testing (simulator): the bots of the team that is ahead hold back, so both teams get locked about equally
   showNumbers: false, // big screen shows each player's number (it is the secret others guess), so it is off unless the admin turns it on
-  blocked: false, // when true, players are kicked and nobody new can join this game
   allowRepeat: false, // testing switch: lets a player enter the same number twice in a row
   countdownTimer: null,
   round: 0,
@@ -164,20 +164,6 @@ function endRound() {
   clearBombs();
   game.phase = 'lobby';
   game.endsAt = 0;
-  broadcast();
-}
-
-// Block / unblock the game for players. Blocking removes every human player at once.
-function setBlocked(on) {
-  game.blocked = !!on;
-  if (game.blocked) {
-    for (const [pin, p] of game.players) {
-      if (p.bot) continue;
-      clearTimeout(p.lockTimer);
-      game.players.delete(pin);
-      nsp.to(`pin:${pin}`).emit('kicked', 'kickedBlocked');
-    }
-  }
   broadcast();
 }
 
@@ -383,6 +369,19 @@ setInterval(() => {
   if (acted) broadcast();
 }, 500);
 
+// A phone that has been offline for 10 minutes gives its number back: the player has to join again with it.
+setInterval(() => {
+  const now = Date.now();
+  let removed = false;
+  for (const [pin, p] of game.players) {
+    if (p.bot || p.connected || !p.lastSeen || now - p.lastSeen < OFFLINE_KICK_MS) continue;
+    clearTimeout(p.lockTimer);
+    game.players.delete(pin);
+    removed = true;
+  }
+  if (removed) broadcast();
+}, Math.min(30000, OFFLINE_KICK_MS / 4));
+
 // ---------- state broadcast ----------
 function counts() {
   const c = { A: 0, B: 0 };
@@ -412,7 +411,7 @@ function adminState() {
       left: returnsLeft(p),
     });
   }
-  return { ...base(), feed: game.feed, blocked: game.blocked, showNumbers: game.showNumbers, allowRepeat: game.allowRepeat, botsPlay: game.botsPlay, botsBalance: game.botsBalance, teams, numbers, taken: [...game.players.keys()] };
+  return { ...base(), feed: game.feed, showNumbers: game.showNumbers, allowRepeat: game.allowRepeat, botsPlay: game.botsPlay, botsBalance: game.botsBalance, teams, numbers, taken: [...game.players.keys()] };
 }
 
 // Read-only state for the big screen: no PINs (they are the secret that lets someone play as that player)
@@ -457,16 +456,26 @@ function broadcast() {
 
 nsp.on('connection', (socket) => {
   // ----- player -----
-  socket.on('join', ({ pin, name } = {}, ack) => {
-    if (game.blocked) return ack?.({ error: 'blocked' });
+  // resume: the page joins again by itself with the number it saved (after a refresh or a lost connection). That only
+  // works while the player is still in the game; once removed (offline 10 minutes, reset, exit) they type it again.
+  // A number belongs to one phone at a time. Typing it takes it over (the other phone is sent back to the join screen),
+  // so a player whose old connection still looks alive is never stuck with "number already in use". The page's own
+  // automatic rejoin (resume) only takes it over from the same phone (device id); from another phone it gives up.
+  socket.on('join', ({ pin, name, resume, device } = {}, ack) => {
     pin = String(pin || '').trim();
+    device = String(device || '').slice(0, 40);
     name = String(name || '').trim().slice(0, 20);
     if (!/^\d{4}$/.test(pin)) return ack?.({ error: 'pin4' });
     const team = teamOfPin[pin]; // the number decides the team
     if (!team) return ack?.({ error: 'noSuchNumber' });
 
     let p = game.players.get(pin);
-    if (p && p.connected && p.socketId !== socket.id) return ack?.({ error: 'pinUsed' });
+    if (resume && !p) return ack?.({ error: 'expired' });
+    if (p && p.connected && p.socketId !== socket.id) {
+      if (resume && !(device && device === p.device)) return ack?.({ error: 'kickedElsewhere' });
+      const old = nsp.sockets.get(p.socketId);
+      if (old) { old.leave(`pin:${pin}`); old.data.pin = null; if (!device || device !== p.device) old.emit('kicked', 'kickedElsewhere'); }
+    }
     if (!p) {
       p = { pin, team, name, joinedAt: Date.now(), lastSeen: 0, lockedUntil: 0, lastTarget: null, lockTimer: null };
       game.players.set(pin, p);
@@ -480,6 +489,7 @@ nsp.on('connection', (socket) => {
     }
     p.connected = true;
     p.socketId = socket.id;
+    p.device = device;
     socket.data.pin = pin;
     socket.join(`pin:${pin}`);
     ack?.({ ok: true, team });
@@ -488,7 +498,7 @@ nsp.on('connection', (socket) => {
 
   socket.on('guess', ({ number } = {}, ack) => {
     const p = game.players.get(socket.data.pin);
-    if (!p) return ack?.({ kind: 'info', code: 'notJoined' });
+    if (!p || p.socketId !== socket.id) return ack?.({ kind: 'info', code: 'notJoined' });
     number = String(number || '').trim();
     // a coin's number is typed exactly like a player's number (coin numbers never equal a player number)
     if (coinList.info(number)) {
@@ -512,6 +522,19 @@ nsp.on('connection', (socket) => {
     broadcast();
   });
 
+  // The player pressed Exit: give the number back so it can be joined again (on this phone or another one).
+  socket.on('leave', (_, ack) => {
+    const p = game.players.get(socket.data.pin);
+    if (p && p.socketId === socket.id) {
+      clearTimeout(p.lockTimer);
+      game.players.delete(p.pin);
+      socket.leave(`pin:${p.pin}`);
+      broadcast();
+    }
+    socket.data.pin = null;
+    ack?.({ ok: true });
+  });
+
   // Fresh state on demand: used by clients that were in the background or lost their connection.
   socket.on('sync', (_, ack) => {
     if (typeof ack !== 'function') return;
@@ -519,7 +542,10 @@ nsp.on('connection', (socket) => {
     if (socket.data.screen) return ack({ state: screenState() });
     const p = game.players.get(socket.data.pin);
     if (!p) return ack({ notJoined: true });
-    if (p.socketId !== socket.id) { p.socketId = socket.id; p.connected = true; socket.join(`pin:${p.pin}`); broadcast(); }
+    if (p.socketId !== socket.id) {
+      if (p.connected) return ack({ notJoined: true }); // another connection has it: the page rejoins (same phone) or gives up
+      p.socketId = socket.id; p.connected = true; socket.join(`pin:${p.pin}`); broadcast();
+    }
     ack({ state: playerState(p) });
   });
 
@@ -598,9 +624,7 @@ nsp.on('connection', (socket) => {
     game.showNumbers = !!on;
     broadcast();
   });
-  socket.on('admin:block', adminOnly((on) => setBlocked(on)));
-  // reset the game; with { block: true } players are also locked out until the admin allows them again
-  socket.on('admin:reset', adminOnly(({ block } = {}) => { resetGame(); if (block) setBlocked(true); }));
+  socket.on('admin:reset', adminOnly(() => resetGame())); // removes every player: they join again with their number
 
   socket.on('disconnect', () => {
     const p = game.players.get(socket.data.pin);
@@ -616,7 +640,7 @@ nsp.on('connection', (socket) => {
   function summary() {
     let connected = 0;
     for (const p of game.players.values()) if (p.connected) connected += 1;
-    return { id, blocked: game.blocked, phase: game.phase, round: game.round, players: game.players.size, connected,
+    return { id, phase: game.phase, round: game.round, players: game.players.size, connected,
       scores: game.scores, wins: game.wins, endsAt: game.endsAt, now: Date.now() };
   }
 
@@ -627,7 +651,7 @@ nsp.on('connection', (socket) => {
     }
   }
 
-  return { id, summary, dropAdmins };
+  return { id, summary, dropAdmins, numbers };
 }
 
 module.exports = { createRoom };

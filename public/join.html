@@ -42,6 +42,7 @@
   #help .plate img { width:100%; height:100%; object-fit:contain; display:block; }
   #help .pics.wide figure { max-width:9rem; }
   #helpClose { display:block; width:100%; margin-top:.4rem; padding:.7rem; border:0; border-radius:.9rem; background:linear-gradient(160deg,#34d399,#16a34a); color:#03200f; font-weight:800; font-size:1.05rem; cursor:pointer; }
+  #exitBtn { background:#3a1d24; color:#fecaca; border:1px solid #7f1d1d; border-radius:99px; padding:.4rem .8rem; font-size:.9rem; font-weight:700; cursor:pointer; }
   #langBtn { background:#243049; color:var(--text); border:0; border-radius:99px; padding:.4rem .8rem; font-size:.9rem; font-weight:600; cursor:pointer; }
 
   /* join */
@@ -202,7 +203,7 @@
 <div class="app">
   <div class="top">
     <span class="brand">🔒 <span data-i18n="brand"></span> · <span id="gameLbl"></span></span>
-    <span class="topBtns"><button id="helpBtn" aria-label="help">?</button><button id="langBtn"></button></span>
+    <span class="topBtns"><button id="exitBtn" class="hide" data-i18n="exitBtn"></button><button id="helpBtn" aria-label="help">?</button><button id="langBtn"></button></span>
   </div>
 
   <!-- join -->
@@ -337,15 +338,17 @@ let joinErrKey = null;
 function setJoinErr(key, params) { joinErrKey = key ? { key, params } : null; renderJoinErr(); }
 function renderJoinErr() { $('joinErr').textContent = joinErrKey ? t(joinErrKey.key, joinErrKey.params) : ''; }
 
-function showGame() { mode = 'game'; keepAwake(); $('join').classList.add('hide'); $('game').classList.remove('hide'); drawBoxes(); }
-function showJoin() { mode = 'join'; $('game').classList.add('hide'); $('join').classList.remove('hide'); document.body.classList.remove('locked'); setTeamClass(team); drawBoxes(); }
+function showGame() { mode = 'game'; keepAwake(); $('join').classList.add('hide'); $('game').classList.remove('hide'); $('exitBtn').classList.remove('hide'); drawBoxes(); }
+function showJoin() { mode = 'join'; $('game').classList.add('hide'); $('join').classList.remove('hide'); $('exitBtn').classList.add('hide'); document.body.classList.remove('locked'); setTeamClass(team); drawBoxes(); }
+// back to the join screen with the number forgotten on this phone (and a message saying why)
+function backToJoin(key) { store.set(LBKEY, null); bufs.game = ''; bufs.join = ''; team = null; showJoin(); setJoinErr(key); }
 
-function doJoin(pin, name, silent, attempt = 0) {
-  socket.emit('join', { pin, name }, (res) => {
+// a random id for this phone, so its own automatic rejoin can take its number back from a dead connection
+const DEVICE = store.get('lbDevice' + LBKEY) || (() => { const d = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('lbDevice' + LBKEY, d); return d; })();
+function doJoin(pin, name, silent) {
+  socket.emit('join', { pin, name, resume: silent, device: DEVICE }, (res) => {
     if (res.error) {
-      // after a refresh the server may still see the old connection for a moment: retry before giving up
-      if (silent && res.error === 'pinUsed' && attempt < 10) return setTimeout(() => doJoin(pin, name, true, attempt + 1), 1000);
-      if (silent) store.set(LBKEY, null);
+      if (silent) backToJoin(res.error); // e.g. 'expired': offline too long, the number has to be typed again
       else { setJoinErr(res.error); buzz(80); }
       return;
     }
@@ -363,10 +366,12 @@ socket.on('connect', () => {
   const saved = store.get(LBKEY);
   if (saved) { const s = JSON.parse(saved); doJoin(s.pin, s.name, true); }
 });
-socket.on('kicked', (key) => {
-  store.set(LBKEY, null); bufs.game = ''; bufs.join = ''; team = null;
-  showJoin(); setJoinErr(key);
-});
+socket.on('kicked', (key) => backToJoin(key));
+// Exit: for when something goes wrong; asks first so a stray tap does not throw the player out
+$('exitBtn').onclick = () => {
+  if (!confirm(t('confirmExit'))) return;
+  socket.timeout(3000).emit('leave', null, () => backToJoin('leftGame'));
+};
 
 // ----- game -----
 function submitGuess() {
@@ -591,7 +596,7 @@ const helpPics = {
   12: () => `<div class="pics wide">${[['#22c55e', 'bombTagOurs'], ['#ef4444', 'bombTagThem']].map(([c, k]) => `<figure><span class="plate" style="--ring:${c}">${bombImg(0)}</span><figcaption>${esc(t(k, { bomb: t('bomb_0') }))}</figcaption></figure>`).join('')}</div>`,
 };
 // the help only explains what is switched on in this game: no bomb lines when bombs are off, no hearts when returns are unlimited
-const helpItems = () => [1, 2, 3, 9, 10, ...(state && state.unlimitedReturns ? [] : [11]), 4, ...(state && state.bombsEnabled === false ? [] : [5, 6, 7, 12]), 8];
+const helpItems = () => [1, 2, 3, 9, 10, ...(state && state.unlimitedReturns ? [] : [11]), 4, ...(state && state.bombsEnabled === false ? [] : [5, 6, 7, 12]), 8, 13];
 const renderHelp = () => { $('helpBody').innerHTML = helpItems().map((n) => `<p>${esc(t(n === 3 && state && state.unlimitedReturns ? 'help3u' : 'help' + n, { s: state && state.bombMs ? state.bombMs / 1000 : 25 }))}</p>` + (helpPics[n] ? helpPics[n]() : '')).join(''); };
 $('helpBtn').onclick = () => { renderHelp(); $('help').classList.add('show'); };
 $('helpClose').onclick = () => $('help').classList.remove('show');
