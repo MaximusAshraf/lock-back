@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>طباعة الأرقام والعملات · Lock Back</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&display=swap" rel="stylesheet">
+<style id="pageSize">@page { size:210mm 297mm; margin:0; }</style>
+<style>
+  :root { --navy:#13307a; --blue:#2f7be8; --yellow:#fbbf24; --ink:#1e2a44; --muted:#5b6785; --bg:#f4f8ff; --line:#dbe5f7; --a:#2563eb; --b:#d97706; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:500 16px/1.6 "Cairo", system-ui, sans-serif; }
+  html[lang="en"] .ar, html[lang="ar"] .en { display:none !important; }
+  .top { background:#fff; border-bottom:1px solid var(--line); }
+  .top .in { max-width:1180px; margin:0 auto; padding:0 16px; height:56px; display:flex; align-items:center; gap:12px; }
+  .top a { text-decoration:none; font-weight:900; color:var(--navy); }
+  .lang { margin-inline-start:auto; border:2px solid var(--navy); background:#fff; color:var(--navy); font:900 .9rem "Cairo",sans-serif; padding:4px 14px; border-radius:99px; cursor:pointer; }
+  .panel { max-width:1180px; margin:16px auto 0; padding:16px; background:#fff; border:1px solid var(--line); border-radius:18px; display:grid; gap:14px; }
+  @media (min-width:900px) { .panel { margin:16px 16px 0; } }
+  @media (min-width:1212px) { .panel { margin:16px auto 0; } }
+  .panel h1 { margin:0; font-size:1.4rem; color:var(--navy); font-weight:900; }
+  .row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .row > b { min-width:110px; font-weight:900; }
+  .seg { display:flex; flex-wrap:wrap; gap:6px; }
+  .seg button { border:2px solid var(--line); background:#fbfdff; color:var(--ink); font:800 .95rem "Cairo",sans-serif; padding:6px 14px; border-radius:12px; cursor:pointer; }
+  .seg button.on { border-color:var(--navy); background:var(--navy); color:#fff; }
+  .seg button.tA.on { background:var(--a); border-color:var(--a); } .seg button.tB.on { background:var(--b); border-color:var(--b); }
+  input[type=number] { width:80px; font:800 1rem "Cairo",sans-serif; padding:5px 8px; border:2px solid var(--line); border-radius:10px; text-align:center; }
+  label.chk { display:inline-flex; align-items:center; gap:6px; font-weight:700; cursor:pointer; }
+  .sum { color:var(--muted); font-weight:700; }
+  .sum b { color:var(--navy); }
+  .print { border:0; border-radius:14px; background:var(--navy); color:#fff; font:900 1.1rem "Cairo",sans-serif; padding:10px 26px; cursor:pointer; box-shadow:0 4px 0 #0a1d4f; }
+  .print:active { transform:translateY(2px); box-shadow:none; }
+  .note { font-size:.85rem; color:var(--muted); }
+
+  /* ===== sheets: real A4 sizes in mm; the screen preview is just zoomed out ===== */
+  .sheets { display:flex; flex-wrap:wrap; gap:8mm; justify-content:center; padding:10mm 4mm 20mm; zoom:var(--pz, .45); }
+  .sheet { width:210mm; height:297mm; background:#fff; box-shadow:0 2mm 8mm rgba(19,48,122,.18); padding:6mm; display:grid; overflow:hidden;
+           -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .sheet.land { width:297mm; height:210mm; }
+  .cell { position:relative; container-type:size; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:0; min-height:0; }
+  .cuts .cell { outline:.25mm dashed #9ca3af; outline-offset:-.12mm; }
+  .cell.empty { outline:none !important; }
+  /* a player number: big number, team band at the bottom */
+  .cell.num { justify-content:flex-start; background:#fff; }
+  .cell.num .n { flex:1; width:100%; display:flex; align-items:center; justify-content:center; font:900 min(38cqw, 62cqh)/1 Helvetica, Arial, sans-serif; letter-spacing:-.02em; color:#111; direction:ltr; }
+  .cell.num .t { width:100%; height:20%; display:flex; align-items:center; justify-content:center; color:#fff; font:900 min(9cqw, 12cqh)/1 Helvetica, Arial, sans-serif; letter-spacing:.08em; direction:ltr; }
+  .cell.num.A .t { background:var(--a); } .cell.num.B .t { background:var(--b); }
+  /* a coin or a bomb: picture, code, name */
+  .cell.item { padding:3cqmin; gap:1.5cqh; text-align:center; color:#000; font-family:"Cairo", sans-serif; }
+  .cell.item img { height:52cqh; max-width:80cqw; object-fit:contain; display:block; }
+  .cell.item .code { font:800 min(22cqw, 17cqh)/1 Menlo, Consolas, "Courier New", monospace; letter-spacing:.04em; direction:ltr; }
+  .cell.item .nm { font-weight:900; font-size:min(8cqw, 6.5cqh); line-height:1.15; }
+  .cell.item .sm { font-weight:700; font-size:min(4.6cqw, 3.8cqh); line-height:1.25; color:#444; max-width:92%; }
+
+  @media print {
+    body { background:#fff; }
+    .top, .panel { display:none !important; }
+    .sheets { display:block; zoom:1; padding:0; }
+    .sheet { box-shadow:none; break-after:page; page-break-after:always; }
+    .sheet:last-child { break-after:auto; page-break-after:auto; }
+  }
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <a href="./">← <span class="ar">الشرح</span><span class="en">Guide</span></a>
+  <button class="lang" id="lang">English</button>
+</div></header>
+
+<div class="panel">
+  <h1><span class="ar">🖨️ طباعة الأرقام والعملات والقنابل</span><span class="en">🖨️ Print numbers, coins and bombs</span></h1>
+  <div class="row"><b><span class="ar">اطبع</span><span class="en">Print</span></b><div class="seg" id="kind"></div></div>
+  <div class="row" id="teamRow"><b><span class="ar">الفريق</span><span class="en">Team</span></b><div class="seg" id="team"></div></div>
+  <div class="row"><b><span class="ar">في كل ورقة</span><span class="en">Per sheet</span></b><div class="seg" id="per"></div>
+    <input type="number" id="perIn" min="1" max="40" aria-label="per sheet"></div>
+  <div class="row"><label class="chk"><input type="checkbox" id="cuts" checked> <span class="ar">خطوط القص</span><span class="en">Cut lines</span></label></div>
+  <div class="row" style="justify-content:space-between">
+    <span class="sum" id="sum"></span>
+    <button class="print" id="printBtn"><span class="ar">اطبع / احفظ PDF</span><span class="en">Print / Save as PDF</span></button>
+  </div>
+  <div class="note"><span class="ar">ورق A4. في نافذة الطباعة: خلي الهوامش "بدون" وشغّل "رسومات الخلفية". دي نفس الأرقام والعملات اللي في البرنامج.</span><span class="en">A4 paper. In the print dialog: margins "None" and turn on "Background graphics". These are the same numbers and codes as in the program.</span></div>
+</div>
+
+<div class="sheets" id="sheets"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const TX = {
+  ar: { nums: 'أرقام اللاعبين', coins: 'العملات', bombs: 'القنابل', both: 'الفريقين', sheets: 'ورقة', items: { nums: 'رقم', coins: 'عملة', bombs: 'قنبلة' },
+        tier: { gold: 'عملة ذهبية', silver: 'عملة فضية', bronze: 'عملة برونزية' }, pts: 'نقاط', secW: 'ثانية', each: 'كل',
+        bomb: ['القنبلة السوداء', 'الديناميت', 'القنبلة الزرقاء', 'اللغم الأخضر'], bombHint: 'فريق يكتبه عشان يفعّلها، والفريق التاني يكتبه عشان يفكّها' },
+  en: { nums: 'Player numbers', coins: 'Coins', bombs: 'Bombs', both: 'Both teams', sheets: 'sheets', items: { nums: 'numbers', coins: 'coins', bombs: 'bombs' },
+        tier: { gold: 'Gold coin', silver: 'Silver coin', bronze: 'Bronze coin' }, pts: 'points', secW: 's', each: 'every',
+        bomb: ['Black bomb', 'Dynamite', 'Blue grenade', 'Green mine'], bombHint: 'One team types it to arm the bomb; the other team types it to defuse it' },
+};
+const TIER = { gold: { pts: 5, s: 30 }, silver: { pts: 3, s: 20 }, bronze: { pts: 1, s: 10 } };
+const BOMB_PIC = ['classic', 'dynamite', 'grenade', 'mine'];
+const PRESETS = [1, 2, 4, 6, 8, 9, 12, 16, 20];
+const DEFAULT_PER = { nums: 8, coins: 4, bombs: 4 };
+const ASPECT = { nums: 1.45, coins: .8, bombs: .8 }; // the width/height each kind looks best at
+
+let lang = 'ar', data = null;
+const st = { kind: 'nums', team: 'both', per: { ...DEFAULT_PER }, cuts: true };
+try { Object.assign(st, JSON.parse(localStorage.getItem('lb-print') || '{}')); st.per = { ...DEFAULT_PER, ...st.per }; } catch {}
+const save = () => { try { localStorage.setItem('lb-print', JSON.stringify(st)); } catch {} };
+
+// best grid for n items per sheet: try both orientations and every column count, keep the one with the biggest items
+function layout(n, aspect) {
+  let best = null;
+  for (const land of [false, true]) {
+    const W = (land ? 297 : 210) - 12, H = (land ? 210 : 297) - 12;
+    for (let cols = 1; cols <= n; cols++) {
+      const rows = Math.ceil(n / cols), w = W / cols, h = H / rows;
+      const size = Math.min(w, h * aspect), waste = cols * rows - n;
+      if (!best || size > best.size + .01 || (Math.abs(size - best.size) <= .01 && waste < best.waste)) best = { land, cols, rows, size, waste };
+    }
+  }
+  return best;
+}
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// groups of cells; each group starts on a new sheet (so Team A and Team B are never mixed on one sheet)
+function groups() {
+  const t = TX[lang];
+  if (st.kind === 'nums') return ['A', 'B'].filter((tm) => st.team === 'both' || st.team === tm)
+    .map((tm) => data.nums[tm].map((n) => `<div class="cell num ${tm}"><div class="n">${n}</div><div class="t">TEAM ${tm}</div></div>`));
+  if (st.kind === 'coins') return [['gold', 'silver', 'bronze'].flatMap((tier) => data.coins[tier].map((c) =>
+    `<div class="cell item"><img src="img/print/${tier}.png" alt=""><div class="code">${c}</div><div class="nm">${t.tier[tier]}</div><div class="sm"><bdi dir="ltr">+${TIER[tier].pts}</bdi> ${t.pts} · ${t.each} <bdi>${TIER[tier].s}</bdi> ${t.secW}</div></div>`))];
+  return [data.bombs.map((c, i) => `<div class="cell item"><img src="img/print/${BOMB_PIC[i]}.png" alt=""><div class="code">${c}</div><div class="nm">💣 ${t.bomb[i]}</div><div class="sm">${t.bombHint}</div></div>`)];
+}
+
+function render() {
+  const t = TX[lang];
+  const seg = (el, opts, cur, fn) => { $(el).replaceChildren(...opts.map(([v, label, cls]) => { const b = document.createElement('button'); b.textContent = label; b.className = (cls || '') + (v === cur ? ' on' : ''); b.onclick = () => fn(v); return b; })); };
+  seg('kind', [['nums', '🔢 ' + t.nums], ['coins', '🪙 ' + t.coins], ['bombs', '💣 ' + t.bombs]], st.kind, (v) => { st.kind = v; save(); render(); });
+  seg('team', [['both', t.both], ['A', 'Team A', 'tA'], ['B', 'Team B', 'tB']], st.team, (v) => { st.team = v; save(); render(); });
+  $('teamRow').hidden = st.kind !== 'nums';
+  const per = st.per[st.kind];
+  seg('per', PRESETS.map((n) => [n, String(n)]), per, (v) => { st.per[st.kind] = v; save(); render(); });
+  $('perIn').value = per;
+  $('cuts').checked = st.cuts;
+  if (!data) return;
+
+  const gs = groups(), L = layout(per, ASPECT[st.kind]), total = gs.reduce((n, g) => n + g.length, 0);
+  const sheets = [];
+  for (const list of gs) for (let i = 0; i < list.length; i += per) {
+    const part = list.slice(i, i + per);
+    while (part.length < L.cols * L.rows) part.push('<div class="cell empty"></div>');
+    sheets.push(`<section class="sheet${L.land ? ' land' : ''}${st.cuts ? ' cuts' : ''}" style="grid-template-columns:repeat(${L.cols},1fr);grid-template-rows:repeat(${L.rows},1fr)">${part.join('')}</section>`);
+  }
+  $('sheets').innerHTML = sheets.join('');
+  $('pageSize').textContent = `@page { size:${L.land ? '297mm 210mm' : '210mm 297mm'}; margin:0; }`;
+  $('sum').innerHTML = `<b>${total}</b> ${t.items[st.kind]} ← <b>${sheets.length}</b> ${t.sheets} (${L.cols} × ${L.rows}, ${L.land ? (lang === 'ar' ? 'عرضي' : 'landscape') : (lang === 'ar' ? 'طولي' : 'portrait')})`;
+  fit();
+}
+// preview: about 3 sheets across on a laptop, 1 on a phone
+function fit() {
+  const w = document.documentElement.clientWidth, sheetPx = (st.kind && $('sheets').querySelector('.land') ? 297 : 210) * 3.78;
+  const across = w < 700 ? 1 : w < 1100 ? 2 : 3;
+  $('sheets').style.setProperty('--pz', Math.min(1, (w - 40) / (sheetPx * across + 30 * (across - 1))).toFixed(3));
+}
+
+$('perIn').addEventListener('change', () => { const v = Math.max(1, Math.min(40, parseInt($('perIn').value, 10) || 1)); st.per[st.kind] = v; save(); render(); });
+$('cuts').onchange = () => { st.cuts = $('cuts').checked; save(); render(); };
+$('printBtn').onclick = () => window.print();
+window.addEventListener('resize', fit);
+function setLang(l) {
+  lang = l; document.documentElement.lang = l; document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
+  $('lang').textContent = l === 'ar' ? 'English' : 'عربي';
+  document.title = l === 'ar' ? 'طباعة الأرقام والعملات · Lock Back' : 'Print numbers and coins · Lock Back';
+  try { localStorage.setItem('lb-site-lang', l); } catch {}
+  render();
+}
+$('lang').onclick = () => setLang(lang === 'ar' ? 'en' : 'ar');
+// ?kind=coins&per=4&team=A opens a ready choice (handy for links)
+{ const q = new URLSearchParams(location.search);
+  if (['nums', 'coins', 'bombs'].includes(q.get('kind'))) st.kind = q.get('kind');
+  if (['both', 'A', 'B'].includes(q.get('team'))) st.team = q.get('team');
+  const p = parseInt(q.get('per'), 10); if (p >= 1 && p <= 40) st.per[st.kind] = p; }
+let saved = null; try { saved = localStorage.getItem('lb-site-lang'); } catch {}
+setLang(new URLSearchParams(location.search).get('lang') || saved || 'ar');
+Promise.all(['numbers', 'coins', 'bombs'].map((f) => fetch(`data/${f}.json`).then((r) => r.json())))
+  .then(([nums, coins, bombs]) => { data = { nums, coins, bombs }; render(); })
+  .catch(() => { $('sheets').textContent = 'Could not load the data.'; });
+</script>
+</body>
+</html>
