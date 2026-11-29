@@ -34,12 +34,15 @@ let saved = null; try { saved = localStorage.getItem('lb_lang'); } catch {}
 const ar = (saved || navigator.language || '').toLowerCase().startsWith('ar');
 const $ = (id) => document.getElementById(id);
 const q = new URLSearchParams(location.search);
+let games = 1; // how many games the server runs: one game = no game buttons
 let game = Number(q.get('game')) || 1, team = ['A', 'B'].includes(q.get('team')) ? q.get('team') : 'both', nums = null;
 $('gLbl').textContent = ar ? 'اللعبة:' : 'Game:'; $('tLbl').textContent = ar ? ' الفريق:' : ' Team:';
 $('pr').textContent = '🖨 ' + (ar ? 'طباعة' : 'Print'); $('pr').onclick = () => print();
 const btn = (label, on, fn) => { const b = document.createElement('button'); b.textContent = label; b.className = on ? 'on' : ''; b.onclick = fn; return b; };
 function bar() {
-  $('gBtns').replaceChildren(...[1, 2, 3].map((g) => btn(g, g === game, () => { game = g; load(); })));
+  $('gLbl').hidden = $('gBtns').hidden = games < 2;
+  $('gBtns').replaceChildren(...Array.from({ length: games }, (_, i) => i + 1).map((g) => btn(g, g === game, () => { game = g; load(); })));
+  $('tLbl').textContent = (ar ? 'الفريق:' : 'Team:');
   $('tBtns').replaceChildren(...[['both', ar ? 'الاثنان' : 'Both'], ['A', 'Team A'], ['B', 'Team B']].map(([k, l]) => btn(l, k === team, () => { team = k; draw(); })));
 }
 function draw() {
@@ -49,7 +52,7 @@ function draw() {
     .flatMap((tm) => nums[tm].map((n) => `<div class="pg ${tm}"><div class="num">${n}</div><div class="team">Team ${tm}</div></div>`)).join('');
 }
 function load() { fetch('/api/numbers/' + game).then((r) => r.json()).then((n) => { nums = n; draw(); }); bar(); }
-load();
+fetch('/api/games').then((r) => r.json()).then((g) => { games = g.length; if (game > games) game = 1; load(); }).catch(() => load());
 </script>
 </body>
 </html>

@@ -1,3 +1,7 @@
+// One game (the default): every "Game N" label (class "gl") is hidden. With GAMES=3 they show again.
+document.head.insertAdjacentHTML('beforeend', '<style>html.single .gl { display:none !important; }</style>');
+fetch('/api/games').then((r) => r.json()).then((g) => { if (g.length < 2) document.documentElement.classList.add('single'); }).catch(() => {});
+
 // Keeps a page in step with the server after it was in the background, went offline or was frozen.
 // `resync(res)` receives the server's fresh state whenever a check succeeds.
 function keepAlive(socket, resync) {

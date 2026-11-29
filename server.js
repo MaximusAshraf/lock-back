@@ -96,9 +96,10 @@ const printInfo = (proto, port) => {
   if (!ips.length) return console.log('  (no network connection found - players on other devices cannot join)');
   console.log(`  admin link for ANOTHER device (secret, new on every start): ${proto}://${ips[0]}:${port}/admin?key=${auth.getKey()}`);
   console.log('');
-  for (let id = 1; id <= GAMES; id++) console.log(`  share game ${id}: ${proto}://${ips[0]}:${port}/g/${id}/join`);
+  if (GAMES === 1) console.log(`  players join:  ${proto}://${ips[0]}:${port}   (put this link on the poster)`);
+  else for (let id = 1; id <= GAMES; id++) console.log(`  share game ${id}: ${proto}://${ips[0]}:${port}/g/${id}/join`);
   console.log(GAMES === 1 ? `\nScan to join (${ips[0]}):` : `\nScan to pick a game (${ips[0]}):`);
-  qrcode.generate(GAMES === 1 ? `${proto}://${ips[0]}:${port}/g/1/join` : `${proto}://${ips[0]}:${port}/join`, { small: true });
+  qrcode.generate(GAMES === 1 ? `${proto}://${ips[0]}:${port}` : `${proto}://${ips[0]}:${port}/join`, { small: true });
 };
 
 if (!process.env.HTTPS) {   // default: plain http, so phones open the game with no security warning

@@ -171,6 +171,7 @@ function draw(id) {
   const lr = s.phase === 'lobby' ? s.lastResult : null;          // after a round: keep showing its final score
   const sc = lr ? lr.scores : s.scores;
   el.querySelector('h2').textContent = t('game', { n: id });
+  el.querySelector('h2').classList.add('gl'); // hidden when there is only one game
   el.classList.remove('running', 'countdown');
   if (s.phase !== 'lobby') el.classList.add(s.phase);
   el.classList.toggle('waiting', s.phase === 'lobby' && !lr);
