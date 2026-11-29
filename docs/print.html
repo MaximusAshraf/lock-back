@@ -74,6 +74,8 @@
   <h1><span class="ar">🖨️ طباعة الأرقام والعملات والقنابل</span><span class="en">🖨️ Print numbers, coins and bombs</span></h1>
   <div class="row"><b><span class="ar">اطبع</span><span class="en">Print</span></b><div class="seg" id="kind"></div></div>
   <div class="row" id="teamRow"><b><span class="ar">الفريق</span><span class="en">Team</span></b><div class="seg" id="team"></div></div>
+  <div class="row" id="countRow"><b><span class="ar">لكل فريق</span><span class="en">Per team</span></b><div class="seg" id="count"></div>
+    <input type="number" id="countIn" min="1" max="50" aria-label="numbers per team"><span class="sum" id="countHint"></span></div>
   <div class="row"><b><span class="ar">في كل ورقة</span><span class="en">Per sheet</span></b><div class="seg" id="per"></div>
     <input type="number" id="perIn" min="1" max="40" aria-label="per sheet"></div>
   <div class="row"><label class="chk"><input type="checkbox" id="cuts" checked> <span class="ar">خطوط القص</span><span class="en">Cut lines</span></label></div>
@@ -103,7 +105,8 @@ const DEFAULT_PER = { nums: 8, coins: 4, bombs: 4, all: 4 };
 const ASPECT = { nums: 1.45, coins: .8, bombs: .8, all: .8 }; // the width/height each kind looks best at
 
 let lang = 'ar', data = null;
-const st = { kind: 'nums', team: 'both', per: { ...DEFAULT_PER }, cuts: true };
+const COUNTS = [10, 20, 30, 40];
+const st = { kind: 'nums', team: 'both', per: { ...DEFAULT_PER }, count: 0, cuts: true }; // count 0 = all the numbers
 try { Object.assign(st, JSON.parse(localStorage.getItem('lb-print') || '{}')); st.per = { ...DEFAULT_PER, ...st.per }; } catch {}
 const save = () => { try { localStorage.setItem('lb-print', JSON.stringify(st)); } catch {} };
 
@@ -123,10 +126,12 @@ function layout(n, aspect) {
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // groups of cells; each group starts on a new sheet (so Team A and Team B are never mixed on one sheet)
+const maxNums = () => data ? Math.min(data.nums.A.length, data.nums.B.length) : 50;
+const teamNums = (tm) => (st.count ? data.nums[tm].slice(0, st.count) : data.nums[tm]);
 function groups() {
   const t = TX[lang];
   if (st.kind === 'nums') return ['A', 'B'].filter((tm) => st.team === 'both' || st.team === tm)
-    .map((tm) => data.nums[tm].map((n) => `<div class="cell num ${tm}"><div class="n">${n}</div><div class="t">TEAM ${tm}</div></div>`));
+    .map((tm) => teamNums(tm).map((n) => `<div class="cell num ${tm}"><div class="n">${n}</div><div class="t">TEAM ${tm}</div></div>`));
   const coinCells = () => ['gold', 'silver', 'bronze'].flatMap((tier) => data.coins[tier].map((c) =>
     `<div class="cell item"><img src="img/print/${tier}.png" alt=""><div class="code">${c}</div><div class="nm">${t.tier[tier]}</div><div class="sm"><bdi dir="ltr">+${TIER[tier].pts}</bdi> ${t.pts} · ${t.each} <bdi>${TIER[tier].s}</bdi> ${t.secW}</div></div>`));
   const bombCells = () => data.bombs.map((c, i) => `<div class="cell item"><img src="img/print/${BOMB_PIC[i]}.png" alt=""><div class="code">${c}</div><div class="nm">💣 ${t.bomb[i]}</div><div class="sm">${t.bombHint}</div></div>`);
@@ -140,7 +145,11 @@ function render() {
   const seg = (el, opts, cur, fn) => { $(el).replaceChildren(...opts.map(([v, label, cls]) => { const b = document.createElement('button'); b.textContent = label; b.className = (cls || '') + (v === cur ? ' on' : ''); b.onclick = () => fn(v); return b; })); };
   seg('kind', [['nums', '🔢 ' + t.nums], ['coins', '🪙 ' + t.coins], ['bombs', '💣 ' + t.bombs], ['all', '🪙💣 ' + t.all]], st.kind, (v) => { st.kind = v; save(); render(); });
   seg('team', [['both', t.both], ['A', 'Team A', 'tA'], ['B', 'Team B', 'tB']], st.team, (v) => { st.team = v; save(); render(); });
-  $('teamRow').hidden = st.kind !== 'nums';
+  $('teamRow').hidden = $('countRow').hidden = st.kind !== 'nums';
+  const max = maxNums(), cnt = st.count && st.count < max ? st.count : 0;
+  seg('count', [...COUNTS.filter((n) => n < max).map((n) => [n, String(n)]), [0, (lang === 'ar' ? 'الكل ' : 'All ') + max]], cnt, (v) => { st.count = v; save(); render(); });
+  $('countIn').max = max; $('countIn').value = cnt || max;
+  $('countHint').textContent = lang === 'ar' ? `(من 1 لـ ${max}، بيطبع أول الأرقام)` : `(1 to ${max}, prints the first numbers)`;
   const per = st.per[st.kind];
   seg('per', PRESETS.map((n) => [n, String(n)]), per, (v) => { st.per[st.kind] = v; save(); render(); });
   $('perIn').value = per;
@@ -167,6 +176,7 @@ function fit() {
 }
 
 $('perIn').addEventListener('change', () => { const v = Math.max(1, Math.min(40, parseInt($('perIn').value, 10) || 1)); st.per[st.kind] = v; save(); render(); });
+$('countIn').addEventListener('change', () => { const max = maxNums(), v = Math.max(1, Math.min(max, parseInt($('countIn').value, 10) || max)); st.count = v >= max ? 0 : v; save(); render(); });
 $('cuts').onchange = () => { st.cuts = $('cuts').checked; save(); render(); };
 $('printBtn').onclick = () => window.print();
 window.addEventListener('resize', fit);
@@ -182,6 +192,7 @@ $('lang').onclick = () => setLang(lang === 'ar' ? 'en' : 'ar');
 { const q = new URLSearchParams(location.search);
   if (['nums', 'coins', 'bombs', 'all'].includes(q.get('kind'))) st.kind = q.get('kind');
   if (['both', 'A', 'B'].includes(q.get('team'))) st.team = q.get('team');
+  const c = parseInt(q.get('count'), 10); if (c >= 1 && c <= 50) st.count = c;
   const p = parseInt(q.get('per'), 10); if (p >= 1 && p <= 40) st.per[st.kind] = p; }
 let saved = null; try { saved = localStorage.getItem('lb-site-lang'); } catch {}
 setLang(new URLSearchParams(location.search).get('lang') || saved || 'ar');
