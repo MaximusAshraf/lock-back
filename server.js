@@ -97,6 +97,7 @@ const printInfo = (proto, port) => {
   console.log(`  admin link for ANOTHER device (secret, new on every start): ${proto}://${ips[0]}:${port}/admin?key=${auth.getKey()}`);
   console.log('');
   if (GAMES === 1) console.log(`  players join:  ${proto}://${ips[0]}:${port}   (put this link on the poster)`);
+  if (ips.length > 1) console.log(`  (this laptop has other addresses too: ${ips.slice(1).join(', ')} - use the one of the game's Wi-Fi)`);
   else for (let id = 1; id <= GAMES; id++) console.log(`  share game ${id}: ${proto}://${ips[0]}:${port}/g/${id}/join`);
   console.log(GAMES === 1 ? `\nScan to join (${ips[0]}):` : `\nScan to pick a game (${ips[0]}):`);
   qrcode.generate(GAMES === 1 ? `${proto}://${ips[0]}:${port}` : `${proto}://${ips[0]}:${port}/join`, { small: true });

@@ -1,6 +1,6 @@
 // Takes the real screenshots used by the guide (guide/src/img/). Needs a running server (node server.js with PORT=4000):
 //   node guide/src/capture.js en   |   node guide/src/capture.js ar
-// It plays a short scripted game (bots, coins, a bomb) and captures phone / admin / big-screen pages with headless Chrome.
+// It plays a short scripted game (bots, coins, a bomb) in the single game and captures phone / admin / big-screen pages with headless Chrome.
 const R = require('path').join(__dirname, '..', '..') + '/';
 const { io } = require(R + 'node_modules/socket.io-client');
 const WebSocket = require(R + 'node_modules/ws');
@@ -14,7 +14,8 @@ const OUT = R + 'guide/src/img/'; fs.mkdirSync(OUT, { recursive: true });
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const emit = (s, ev, d) => new Promise((r) => s.emit(ev, d, r));
-const coins = require(R + 'data/coins.json'), bombs = require(R + 'data/bombs.json');
+const C = require(R + 'data/coins.json'), bombs = require(R + 'data/bombs.json');
+const coins = Array.isArray(C) ? C : [...C.gold, ...C.silver, ...C.bronze]; // gold first, then silver, then bronze
 
 class Page {
   constructor(ws) { this.ws = ws; this.id = 0; this.cb = {}; ws.on('message', (m) => { m = JSON.parse(m); if (m.id && this.cb[m.id]) { this.cb[m.id](m); delete this.cb[m.id]; } }); }
@@ -35,8 +36,11 @@ async function coinShots(A) {
   await A.goto(BASE + '/coins', 1500); await A.view(1100, 800, false); await sleep(300);
   const c0 = await A.rect('.page:nth-child(1)'), c10 = await A.rect('.page:nth-child(10)');
   await A.shot('coins', { x: c0.x - 6, y: c0.y - 6, width: 1100 - (c0.x - 6) * 2, height: c10.y + c10.height - c0.y + 12 });
-  const b0 = await A.rect('.page.bomb:nth-last-child(4)'), b3 = await A.rect('.page.bomb:last-child');
-  await A.shot('bombs', { x: b0.x - 6, y: b0.y - 6, width: b3.x + b3.width - b0.x + 12, height: b0.height + 12 });
+  // the 4 bomb pages on their own row: hide the coins, then frame the box around the bombs
+  await A.eval(`document.querySelectorAll('.page:not(.bomb)').forEach((e) => (e.style.display = 'none')); scrollTo(0, 0); 0`); await sleep(300);
+  const bb = await A.eval(`(()=>{const r=[...document.querySelectorAll('.page.bomb')].map(e=>e.getBoundingClientRect());const x=Math.min(...r.map(q=>q.left)),y=Math.min(...r.map(q=>q.top))+scrollY,x2=Math.max(...r.map(q=>q.right)),y2=Math.max(...r.map(q=>q.bottom))+scrollY;return {x,y,width:x2-x,height:y2-y}})()`);
+  await A.view(1100, Math.ceil(bb.y + bb.height + 20), false); await sleep(300);
+  await A.shot('bombs', { x: bb.x - 6, y: bb.y - 6, width: bb.width + 12, height: bb.height + 12 });
 }
 
 (async () => {
@@ -46,23 +50,23 @@ async function coinShots(A) {
   const newPage = async () => { const t = await (await fetch('http://127.0.0.1:9333/json/new?about:blank', { method: 'PUT' })).json(); const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r) => ws.on('open', r)); const p = new Page(ws); await p.send('Page.enable'); await p.send('Runtime.enable'); await p.goto(BASE + '/api/whoami', 300); await p.eval(`localStorage.setItem('lb_lang','${LANG}')`); return p; };
 
   if (process.env.ONLY_COINS) { const A = await newPage(); await coinShots(A); chrome.kill(); process.exit(0); }
-  // ---- game setup: 3 games, bots in all of them, rounds running in 1 and 2
+  // ---- game setup: one game (the default), bots on both teams, a round running
   const adm = {};
-  for (const g of [1, 2, 3]) { adm[g] = io(`${NS}/g${g}`); await new Promise((r) => adm[g].on('connect', r)); await emit(adm[g], 'admin:hello', {}); adm[g].emit('admin:reset', {}); await sleep(300); }
-  for (const g of [1, 2, 3]) { adm[g].emit('admin:addBots', { team: 'A', count: g === 3 ? 4 : 8 }); adm[g].emit('admin:addBots', { team: 'B', count: g === 3 ? 4 : 8 }); adm[g].emit('admin:botsPlay', true); }
-  adm[1].emit('admin:start', { minutes: 3 }); adm[2].emit('admin:start', { minutes: 2 });
+  adm[1] = io(`${NS}/g1`); await new Promise((r) => adm[1].on('connect', r)); await emit(adm[1], 'admin:hello', {}); adm[1].emit('admin:reset'); await sleep(300);
+  adm[1].emit('admin:addBots', { team: 'A', count: 8 }); adm[1].emit('admin:addBots', { team: 'B', count: 8 }); adm[1].emit('admin:botsPlay', true);
+  adm[1].emit('admin:start', { minutes: 3 });
   await sleep(11000);
 
-  // ---- admin pages
+  // ---- admin board: top part (round controls) and the whole board
   const A = await newPage(); await A.view(1280, 800, false);
   await A.goto(BASE + '/admin', 2500);
-  await A.eval(`document.querySelector('#g1 details.nums summary').click(); 0`); await sleep(500);
-  await A.fullShot('master', 1280);
-  await A.view(1280, 800, false);
-  await A.eval(`document.querySelector('[data-act=share][data-id="1"]').click(); 0`); await sleep(1500);
-  const sr = await A.rect('#shareModal .box'); if (sr) await A.shot('share', { x: sr.x - 10, y: sr.y - 10, width: sr.width + 20, height: sr.height + 20 });
-  await A.goto(BASE + '/g/1/admin', 2500);
+  const rules = await A.rect('.panel.rules');
+  await A.shot('top', { x: 0, y: 0, width: 1280, height: Math.ceil(rules ? rules.y + rules.height + 12 : 520) });
   await A.fullShot('board', 1280);
+  await A.view(1280, 800, false);
+  await A.eval(`document.getElementById('shareBtn').click(); 0`); await sleep(1500);
+  const sr = await A.rect('#shareModal .box'); if (sr) await A.shot('share', { x: sr.x - 10, y: sr.y - 10, width: sr.width + 20, height: sr.height + 20 });
+  await A.goto(BASE + '/admin', 2500);
   await A.view(1280, 900, false);
   await A.eval(`document.getElementById('numsBtn').click(); 0`); await sleep(1200);
   await A.shot('nums');
@@ -96,6 +100,6 @@ async function coinShots(A) {
   await P.shot('p-result');
 
   // ---- clean up
-  adm[1].emit('admin:removeBots'); for (const g of [1, 2, 3]) adm[g].emit('admin:end');
+  adm[1].emit('admin:removeBots'); adm[1].emit('admin:end');
   await sleep(300); chrome.kill(); process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });
