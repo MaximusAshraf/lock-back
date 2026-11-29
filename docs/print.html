@@ -89,18 +89,18 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const TX = {
-  ar: { nums: 'أرقام اللاعبين', coins: 'العملات', bombs: 'القنابل', both: 'الفريقين', sheets: 'ورقة', items: { nums: 'رقم', coins: 'عملة', bombs: 'قنبلة' },
+  ar: { nums: 'أرقام اللاعبين', coins: 'العملات', bombs: 'القنابل', all: 'العملات والقنابل', both: 'الفريقين', sheets: 'ورقة', items: { nums: 'رقم', coins: 'عملة', bombs: 'قنبلة', all: 'عملة وقنبلة' },
         tier: { gold: 'عملة ذهبية', silver: 'عملة فضية', bronze: 'عملة برونزية' }, pts: 'نقاط', secW: 'ثانية', each: 'كل',
         bomb: ['القنبلة السوداء', 'الديناميت', 'القنبلة الزرقاء', 'اللغم الأخضر'], bombHint: 'فريق يكتبه عشان يفعّلها، والفريق التاني يكتبه عشان يفكّها' },
-  en: { nums: 'Player numbers', coins: 'Coins', bombs: 'Bombs', both: 'Both teams', sheets: 'sheets', items: { nums: 'numbers', coins: 'coins', bombs: 'bombs' },
+  en: { nums: 'Player numbers', coins: 'Coins', bombs: 'Bombs', all: 'Coins + bombs', both: 'Both teams', sheets: 'sheets', items: { nums: 'numbers', coins: 'coins', bombs: 'bombs', all: 'coins and bombs' },
         tier: { gold: 'Gold coin', silver: 'Silver coin', bronze: 'Bronze coin' }, pts: 'points', secW: 's', each: 'every',
         bomb: ['Black bomb', 'Dynamite', 'Blue grenade', 'Green mine'], bombHint: 'One team types it to arm the bomb; the other team types it to defuse it' },
 };
 const TIER = { gold: { pts: 5, s: 30 }, silver: { pts: 3, s: 20 }, bronze: { pts: 1, s: 10 } };
 const BOMB_PIC = ['classic', 'dynamite', 'grenade', 'mine'];
 const PRESETS = [1, 2, 4, 6, 8, 9, 12, 16, 20];
-const DEFAULT_PER = { nums: 8, coins: 4, bombs: 4 };
-const ASPECT = { nums: 1.45, coins: .8, bombs: .8 }; // the width/height each kind looks best at
+const DEFAULT_PER = { nums: 8, coins: 4, bombs: 4, all: 4 };
+const ASPECT = { nums: 1.45, coins: .8, bombs: .8, all: .8 }; // the width/height each kind looks best at
 
 let lang = 'ar', data = null;
 const st = { kind: 'nums', team: 'both', per: { ...DEFAULT_PER }, cuts: true };
@@ -127,15 +127,18 @@ function groups() {
   const t = TX[lang];
   if (st.kind === 'nums') return ['A', 'B'].filter((tm) => st.team === 'both' || st.team === tm)
     .map((tm) => data.nums[tm].map((n) => `<div class="cell num ${tm}"><div class="n">${n}</div><div class="t">TEAM ${tm}</div></div>`));
-  if (st.kind === 'coins') return [['gold', 'silver', 'bronze'].flatMap((tier) => data.coins[tier].map((c) =>
-    `<div class="cell item"><img src="img/print/${tier}.png" alt=""><div class="code">${c}</div><div class="nm">${t.tier[tier]}</div><div class="sm"><bdi dir="ltr">+${TIER[tier].pts}</bdi> ${t.pts} · ${t.each} <bdi>${TIER[tier].s}</bdi> ${t.secW}</div></div>`))];
-  return [data.bombs.map((c, i) => `<div class="cell item"><img src="img/print/${BOMB_PIC[i]}.png" alt=""><div class="code">${c}</div><div class="nm">💣 ${t.bomb[i]}</div><div class="sm">${t.bombHint}</div></div>`)];
+  const coinCells = () => ['gold', 'silver', 'bronze'].flatMap((tier) => data.coins[tier].map((c) =>
+    `<div class="cell item"><img src="img/print/${tier}.png" alt=""><div class="code">${c}</div><div class="nm">${t.tier[tier]}</div><div class="sm"><bdi dir="ltr">+${TIER[tier].pts}</bdi> ${t.pts} · ${t.each} <bdi>${TIER[tier].s}</bdi> ${t.secW}</div></div>`));
+  const bombCells = () => data.bombs.map((c, i) => `<div class="cell item"><img src="img/print/${BOMB_PIC[i]}.png" alt=""><div class="code">${c}</div><div class="nm">💣 ${t.bomb[i]}</div><div class="sm">${t.bombHint}</div></div>`);
+  if (st.kind === 'coins') return [coinCells()];
+  if (st.kind === 'bombs') return [bombCells()];
+  return [[...coinCells(), ...bombCells()]]; // coins and bombs together
 }
 
 function render() {
   const t = TX[lang];
   const seg = (el, opts, cur, fn) => { $(el).replaceChildren(...opts.map(([v, label, cls]) => { const b = document.createElement('button'); b.textContent = label; b.className = (cls || '') + (v === cur ? ' on' : ''); b.onclick = () => fn(v); return b; })); };
-  seg('kind', [['nums', '🔢 ' + t.nums], ['coins', '🪙 ' + t.coins], ['bombs', '💣 ' + t.bombs]], st.kind, (v) => { st.kind = v; save(); render(); });
+  seg('kind', [['nums', '🔢 ' + t.nums], ['coins', '🪙 ' + t.coins], ['bombs', '💣 ' + t.bombs], ['all', '🪙💣 ' + t.all]], st.kind, (v) => { st.kind = v; save(); render(); });
   seg('team', [['both', t.both], ['A', 'Team A', 'tA'], ['B', 'Team B', 'tB']], st.team, (v) => { st.team = v; save(); render(); });
   $('teamRow').hidden = st.kind !== 'nums';
   const per = st.per[st.kind];
@@ -177,7 +180,7 @@ function setLang(l) {
 $('lang').onclick = () => setLang(lang === 'ar' ? 'en' : 'ar');
 // ?kind=coins&per=4&team=A opens a ready choice (handy for links)
 { const q = new URLSearchParams(location.search);
-  if (['nums', 'coins', 'bombs'].includes(q.get('kind'))) st.kind = q.get('kind');
+  if (['nums', 'coins', 'bombs', 'all'].includes(q.get('kind'))) st.kind = q.get('kind');
   if (['both', 'A', 'B'].includes(q.get('team'))) st.team = q.get('team');
   const p = parseInt(q.get('per'), 10); if (p >= 1 && p <= 40) st.per[st.kind] = p; }
 let saved = null; try { saved = localStorage.getItem('lb-site-lang'); } catch {}
