@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>لعبة الأرقام السرية · Lock Back</title>
+<title>صيد الأرقام · Lock Back</title>
 <meta name="description" content="لعبة فريقين على الموبايل: البس رقمك، واكتب رقم خصمك عشان تقفله. شرح التجهيز وطريقة اللعب.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&display=swap" rel="stylesheet">
@@ -97,7 +97,7 @@
 <body>
 
 <header class="bar"><div class="wrap">
-  <b>🔒 <span class="ar">الأرقام السرية</span><span class="en">Lock Back</span></b>
+  <b>🔒 <span class="ar">صيد الأرقام</span><span class="en">Lock Back</span></b>
   <nav>
     <a href="#download"><span class="ar">⬇️ تحميل</span><span class="en">⬇️ Download</span></a>
     <a href="#setup" class="hide-sm"><span class="ar">التجهيز</span><span class="en">Setup</span></a>
@@ -111,7 +111,7 @@
 
 <div class="hero"><div class="wrap">
   <div>
-    <h1><span class="ar">لعبة الأرقام السرية</span><span class="en">The Secret Numbers Game</span></h1>
+    <h1><span class="ar">صيد الأرقام</span><span class="en">Number Hunt</span></h1>
     <p class="lead">
       <span class="ar">لعبة فريقين بالموبايل في مكان واسع. كل لاعب لابس رقم من 4 أرقام. اكتب رقم لاعب من الفريق التاني على موبايلك وهتقفله، ودوّر على العملات المستخبية عشان تجمع نقط أكتر.</span>
       <span class="en">A two-team phone game for a big open space. Every player wears a 4-digit number. Type an enemy's number on your phone to lock them, and hunt for hidden coins to score more.</span>
@@ -262,7 +262,7 @@
 </div>
 
 </main>
-<footer><span class="ar">لعبة الأرقام السرية (Lock Back) · </span><span class="en">Lock Back · </span><a href="https://github.com/MaximusAshraf/lock-back">GitHub</a></footer>
+<footer><span class="ar">صيد الأرقام (Lock Back) · </span><span class="en">Lock Back · </span><a href="https://github.com/MaximusAshraf/lock-back">GitHub</a></footer>
 
 <script>
   // Arabic by default; ?lang=en or the button switches, and the choice is remembered on this device
@@ -270,7 +270,7 @@
   function setLang(l) {
     document.documentElement.lang = l; document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
     document.getElementById('lang').textContent = l === 'ar' ? 'English' : 'عربي';
-    document.title = l === 'ar' ? 'لعبة الأرقام السرية · Lock Back' : 'Lock Back · The Secret Numbers Game';
+    document.title = l === 'ar' ? 'صيد الأرقام · Lock Back' : 'Lock Back · Number Hunt';
     try { localStorage.setItem(KEY, l); } catch {}
   }
   let saved = null; try { saved = localStorage.getItem(KEY); } catch {}
