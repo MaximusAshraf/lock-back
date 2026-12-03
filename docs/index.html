@@ -7,9 +7,11 @@
 <meta name="description" content="لعبة فريقين على الموبايل: البس رقمك، واكتب رقم خصمك عشان تقفله. شرح التجهيز وطريقة اللعب.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
 <style>
   :root { --navy:#13307a; --blue:#2f7be8; --yellow:#fbbf24; --a:#2563eb; --b:#e8650a; --ink:#1e2a44; --muted:#5b6785; --bg:#f4f8ff; --card:#fff; --line:#dbe5f7; }
   * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
   html { scroll-behavior:smooth; }
   body { margin:0; background:var(--bg); color:var(--ink); font:500 17px/1.7 "Cairo", system-ui, sans-serif; }
   html[lang="en"] .ar, html[lang="ar"] .en { display:none !important; }
@@ -53,6 +55,19 @@
   .dlb small { display:block; opacity:.75; font-size:.8rem; direction:ltr; text-align:start; }
   .old { margin:8px 0 0; font-size:.9rem; color:var(--muted); }
   .btn:active { transform:translateY(2px); box-shadow:none; }
+  button.btn { border:0; font:900 1rem "Cairo",sans-serif; cursor:pointer; }
+  .btn.share { background:#fff; color:var(--navy); box-shadow:0 4px 0 var(--line); border:2px solid var(--line); }
+  /* share popup: QR of the site link */
+  #shareDlg { border:0; border-radius:22px; padding:22px; width:min(340px, calc(100vw - 32px)); text-align:center; color:var(--ink); box-shadow:0 20px 60px rgba(19,48,122,.35); }
+  #shareDlg::backdrop { background:rgba(10,20,50,.55); }
+  #shareDlg h3 { margin:0 0 4px; color:var(--navy); font-weight:900; font-size:1.25rem; }
+  #shareDlg p { margin:0 0 12px; color:var(--muted); font-size:.92rem; }
+  #shareQr { width:100%; max-width:260px; aspect-ratio:1; margin:0 auto 10px; }
+  #shareQr svg { width:100%; height:100%; display:block; }
+  #shareUrl { direction:ltr; font-weight:800; font-size:.85rem; color:var(--navy); word-break:break-all; margin-bottom:14px; }
+  #shareDlg .btns { justify-content:center; }
+  #shareDlg .btn { padding:10px 16px; font-size:.95rem; }
+  #shareDlg .x { position:absolute; top:10px; inset-inline-end:12px; border:0; background:none; font-size:1.5rem; color:var(--muted); cursor:pointer; line-height:1; }
   .phone { justify-self:center; width:min(260px, 70vw); border-radius:34px; border:8px solid #0d1526; box-shadow:0 20px 40px rgba(19,48,122,.25); overflow:hidden; background:#0d1526; transform:rotate(-3deg); }
   .phone img { display:block; width:100%; }
   .teams { display:flex; margin-top:22px; max-width:420px; }
@@ -142,6 +157,7 @@
       <a class="btn" href="#setup"><span class="ar">ازاي نجهّزها؟</span><span class="en">How to set it up</span></a>
       <a class="btn alt" href="poster.html"><span class="ar">🖨️ اطبع البوستر</span><span class="en">🖨️ Print the poster</span></a>
       <a class="btn alt" href="print.html"><span class="ar">🖨️ الأرقام والعملات</span><span class="en">🖨️ Numbers and coins</span></a>
+      <button class="btn share" type="button" data-share><span class="ar">📱 شارك الموقع (QR)</span><span class="en">📱 Share this site (QR)</span></button>
     </div>
     <div class="teams"><span class="ta">Team A</span><span class="tb">Team B</span></div>
   </div>
@@ -285,9 +301,22 @@
     <img src="img/logos/lagna.webp" alt="لجنة جامعة" width="159" height="200">
     <img src="img/logos/it.webp" alt="IT Team" width="222" height="200">
   </div>
+  <p style="margin-bottom:14px"><button class="btn share" type="button" data-share><span class="ar">📱 شارك الموقع (QR)</span><span class="en">📱 Share this site (QR)</span></button></p>
   <p class="credit" dir="ltr">Powered by IT Team - لجنة جامعة</p>
   <p><span class="ar">صيد الأرقام (Lock Back) · </span><span class="en">Lock Back · </span><a href="https://github.com/MaximusAshraf/lock-back">GitHub</a></p>
 </footer>
+
+<dialog id="shareDlg">
+  <button class="x" type="button" data-close aria-label="close">×</button>
+  <h3><span class="ar">شارك الموقع</span><span class="en">Share this site</span></h3>
+  <p><span class="ar">خلي اللي جنبك يصوّر الـ QR بكاميرا الموبايل.</span><span class="en">Let the person next to you scan the QR with their phone camera.</span></p>
+  <div id="shareQr"></div>
+  <div id="shareUrl"></div>
+  <div class="btns">
+    <button class="btn" type="button" id="copyBtn"><span class="ar">📋 انسخ اللينك</span><span class="en">📋 Copy link</span></button>
+    <button class="btn alt" type="button" id="nativeShare" hidden><span class="ar">📤 ابعته</span><span class="en">📤 Send</span></button>
+  </div>
+</dialog>
 
 <script>
   // Arabic by default; ?lang=en or the button switches, and the choice is remembered on this device
@@ -301,6 +330,28 @@
   let saved = null; try { saved = localStorage.getItem(KEY); } catch {}
   setLang(new URLSearchParams(location.search).get('lang') || saved || 'ar');
   document.getElementById('lang').onclick = () => setLang(document.documentElement.lang === 'ar' ? 'en' : 'ar');
+
+  // share: a QR of the public site link (always the real address, even when testing locally)
+  const SITE = 'https://maximusashraf.github.io/lock-back/';
+  const dlg = document.getElementById('shareDlg'), ar = () => document.documentElement.lang === 'ar';
+  function drawQr() {
+    const box = document.getElementById('shareQr');
+    if (typeof qrcode !== 'function') { box.innerHTML = '<svg viewBox="0 0 10 10"><text x="5" y="5.5" font-size="1.2" text-anchor="middle">QR…</text></svg>'; return; }
+    const q = qrcode(0, 'M'); q.addData(SITE); q.make();
+    box.innerHTML = q.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
+  }
+  document.getElementById('shareUrl').textContent = SITE;
+  document.querySelectorAll('[data-share]').forEach((b) => b.onclick = () => { drawQr(); dlg.showModal(); });
+  dlg.querySelector('[data-close]').onclick = () => dlg.close();
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  document.getElementById('copyBtn').onclick = async (e) => {
+    const b = e.currentTarget, old = b.innerHTML;
+    try { await navigator.clipboard.writeText(SITE); b.textContent = ar() ? '✅ اتنسخ' : '✅ Copied'; }
+    catch { prompt(ar() ? 'انسخ اللينك:' : 'Copy the link:', SITE); }
+    setTimeout(() => { b.innerHTML = old; }, 1500);
+  };
+  const ns = document.getElementById('nativeShare');
+  if (navigator.share) { ns.hidden = false; ns.onclick = () => navigator.share({ title: ar() ? 'صيد الأرقام' : 'Number Hunt', url: SITE }).catch(() => {}); }
 </script>
 </body>
 </html>
